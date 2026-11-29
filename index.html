@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="mn" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Төвөд хэл зүй — Явцын шалгалт №01</title>
+  <meta name="description" content="Төвөд хэл зүйн явцын шалгалт №01-д бэлдэх асуултын сан, флашкарт, цагтай шалгалтын загвар.">
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('tibetan-exam-01-v1') || '{}');
+      if (saved && saved.theme === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Tibetan:wght@400;500;600&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Үндсэн агуулга руу шилжих</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#dashboard" aria-label="Самбар">
+        <span class="brand-seal" aria-hidden="true">ཨ</span>
+        <span class="brand-text">
+          <strong>Төвөд хэл зүй</strong>
+          <small>Явцын шалгалт №01</small>
+        </span>
+      </a>
+
+      <nav class="tabs" aria-label="Үндсэн цэс">
+        <button type="button" data-view="dashboard" class="active">Самбар</button>
+        <button type="button" data-view="list">Асуултууд <span class="tab-count">40</span></button>
+        <button type="button" data-view="cards">Флашкарт</button>
+        <button type="button" data-view="exam">Шалгалт</button>
+        <button type="button" data-view="reference">Тусламж</button>
+      </nav>
+
+      <button type="button" class="icon-btn theme-btn" id="themeToggle" aria-label="Харанхуй горим"></button>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+
+    <!-- ================= САМБАР ================= -->
+    <section class="view" id="view-dashboard">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Өндөр гэгээн Занабазарын нэрэмжит<br>Монголын Бурханы шашны их сургууль</span>
+          <h1>Төвөд хэл зүй <span>Гусидын үндэс · Явцын шалгалт №01</span></h1>
+          <p>40 асуултаа сэдэв тус бүрээр давтаж, флашкартаар өөрийгөө шалгаад, цагтай шалгалтын загвараар бэлэн байдлаа хэмжээрэй.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn primary" id="startReviewBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"/></svg>
+              Давталт эхлэх
+            </button>
+            <button type="button" class="btn ghost" data-view="exam">Шалгалт өгөх</button>
+            <button type="button" class="btn ghost" data-view="list">Асуулт харах</button>
+          </div>
+        </div>
+
+        <div class="progress-card">
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 140 140" role="img" aria-label="Сурсан асуултын явц">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--accent)"/>
+                  <stop offset="100%" stop-color="var(--gold)"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="70" cy="70" r="54"/>
+              <circle class="ring-progress" id="ringProgress" cx="70" cy="70" r="54"/>
+            </svg>
+            <div class="ring-center">
+              <strong id="ringValue">0%</strong>
+              <span>сурсан</span>
+            </div>
+          </div>
+          <div class="ring-caption">
+            <b id="ringKnown">0 / 40</b>
+            <span>асуултыг «Сурсан» гэж тэмдэглэсэн</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">✓</span>
+          <div><strong id="statKnown">0</strong><span>Сурсан</span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">↻</span>
+          <div><strong id="statLearning">0</strong><span>Дахин давтах</span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true">✎</span>
+          <div><strong id="statNotes">0</strong><span>Хариулт бичсэн</span></div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Сэдвүүдийн явц</h2>
+            <button type="button" class="link-btn" data-view="list">Бүгдийг харах →</button>
+          </div>
+          <div id="catProgress" class="cat-progress"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>7 хоногийн төлөвлөгөө</h2>
+            <span class="pill">Өдөрт 20–30 мин</span>
+          </div>
+          <ol id="planList" class="plan-list"></ol>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= АСУУЛТУУД ================= -->
+    <section class="view" id="view-list" hidden>
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Бүх асуулт</span>
+          <h1>Асуултын сан</h1>
+          <p class="lead">Асуулт бүр дээр хариултаа бичиж хадгалаарай. «Сурсан» эсвэл «Дахин» гэж тэмдэглэснээр явц тооцогдоно.</p>
+        </div>
+        <div class="page-head-actions">
+          <button type="button" class="btn soft" id="expandAllBtn">Бүгдийг нээх</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input type="search" id="searchInput" placeholder="Асуулт, түлхүүр үг хайх…" autocomplete="off">
+        </label>
+        <div class="chips" id="catFilters" role="group" aria-label="Сэдвээр шүүх"></div>
+        <select id="statusFilter" aria-label="Төлөвөөр шүүх">
+          <option value="all">Бүх төлөв</option>
+          <option value="known">Сурсан</option>
+          <option value="learning">Дахин давтах</option>
+          <option value="none">Тэмдэглээгүй</option>
+        </select>
+      </div>
+
+      <div class="list-meta">
+        <span id="listCount">40 асуулт</span>
+        <button type="button" class="link-btn" id="clearFilters" hidden>Шүүлтийг цэвэрлэх</button>
+      </div>
+
+      <div id="questionList" class="question-list"></div>
+      <div id="emptyState" class="empty" hidden>
+        <span aria-hidden="true">⌕</span>
+        <h3>Илэрц олдсонгүй</h3>
+        <p>Хайлт эсвэл шүүлтээ өөрчилж үзээрэй.</p>
+      </div>
+    </section>
+
+    <!-- ================= ФЛАШКАРТ ================= -->
+    <section class="view" id="view-cards" hidden>
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Идэвхтэй давталт</span>
+          <h1>Флашкарт</h1>
+          <p class="lead">Асуултыг уншаад хариултаа бод. Картыг дарж эргүүлээд, өөрийгөө «Мэдсэн» эсвэл «Дахин» гэж үнэлээрэй.</p>
+        </div>
+        <div class="page-head-actions">
+          <button type="button" class="btn soft" id="shuffleToggle" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M17 7h4v4M3 17h4l10-10h4"/></svg>
+            Холих
+          </button>
+          <button type="button" class="btn ghost" id="restartDeck">Дахин эхлэх</button>
+        </div>
+      </div>
+
+      <div class="deck-bar">
+        <div class="deck-progress">
+          <span id="cardCounter">1 / 40</span>
+          <div class="bar"><i id="cardBar"></i></div>
+        </div>
+        <span class="deck-note" id="deckNote">Бүх асуулт</span>
+      </div>
+
+      <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Картыг эргүүлэх">
+        <div class="flashcard-inner">
+          <div class="face front" id="cardFront"></div>
+          <div class="face back" id="cardBack"></div>
+        </div>
+      </div>
+
+      <div class="deck-done panel" id="deckDone" hidden>
+        <div class="done-mark" aria-hidden="true">✓</div>
+        <h2>Карт дууслаа</h2>
+        <p id="doneText">40 картыг давлаа.</p>
+        <button type="button" class="btn primary" id="doneRestart">Дахин эхлэх</button>
+      </div>
+
+      <div class="card-controls" id="cardControls">
+        <button type="button" class="btn again" id="againBtn">↻ Дахин</button>
+        <button type="button" class="btn flip" id="flipBtn">Хариултаа шалгах</button>
+        <button type="button" class="btn known" id="knownBtn">✓ Мэдсэн</button>
+      </div>
+      <p class="kbd-hint"><kbd>Space</kbd> эргүүлэх · <kbd>←</kbd> <kbd>→</kbd> шилжих</p>
+    </section>
+
+    <!-- ================= ШАЛГАЛТ ================= -->
+    <section class="view" id="view-exam" hidden>
+      <div class="exam-setup panel" id="examSetup">
+        <span class="eyebrow">Шалгалтын загвар</span>
+        <h1>Цагтай шалгалт</h1>
+        <p class="lead">40 асуултад бичгээр хариулж, цагаа хянаарай. Хариулт бүр автоматаар хадгалагдана.</p>
+
+        <div class="duration-options" role="radiogroup" aria-label="Хугацаа">
+          <label><input type="radio" name="duration" value="45"><span><b>45</b> минут</span></label>
+          <label><input type="radio" name="duration" value="60" checked><span><b>60</b> минут</span></label>
+          <label><input type="radio" name="duration" value="90"><span><b>90</b> минут</span></label>
+          <label><input type="radio" name="duration" value="0"><span><b>∞</b> хугацаагүй</span></label>
+        </div>
+
+        <div class="exam-rules">
+          <div><b>40</b><span>асуулт</span></div>
+          <div><b>5</b><span>сэдэв</span></div>
+          <div><b>100%</b><span>бичгээр</span></div>
+        </div>
+
+        <button type="button" class="btn primary lg" id="startExam">Шалгалт эхлэх</button>
+        <p class="fineprint">Зөвлөмж: эхлэхээс өмнө «Асуултууд» хэсэгт хариултаа бэлдэж, дараа нь цагтайгаар өөрийгөө шалгаарай.</p>
+      </div>
+
+      <div id="examRun" hidden>
+        <div class="exam-top panel">
+          <div class="timer-block">
+            <span class="eyebrow" id="timerLabel">Үлдсэн хугацаа</span>
+            <div class="timer" id="examTimer">60:00</div>
+          </div>
+          <div class="exam-progress">
+            <div class="exam-progress-head"><span>Хариулсан</span><b id="examAnswered">0 / 40</b></div>
+            <div class="bar"><i id="examProgressBar"></i></div>
+          </div>
+          <button type="button" class="btn danger" id="finishExam">Дуусгах</button>
+        </div>
+
+        <div class="exam-body">
+          <aside class="exam-nav panel">
+            <div class="panel-head"><h2>Асуултууд</h2><span class="pill" id="examNavHint">1 / 40</span></div>
+            <div class="exam-grid" id="examGrid"></div>
+            <div class="exam-legend">
+              <span><i class="swatch answered"></i> Хариулсан</span>
+              <span><i class="swatch current"></i> Одоо</span>
+            </div>
+          </aside>
+
+          <div class="exam-question panel">
+            <div class="q-head">
+              <span class="q-num" id="examQNum">01</span>
+              <span class="q-cat" id="examQCat">Сэдэв</span>
+            </div>
+            <div id="examQuestionText" class="exam-question-text"></div>
+            <label class="answer-label" for="examAnswer">Миний хариулт</label>
+            <textarea id="examAnswer" placeholder="Хариултаа энд бичнэ үү…" spellcheck="true"></textarea>
+            <div class="exam-controls">
+              <button type="button" class="btn ghost" id="prevQ">← Өмнөх</button>
+              <span id="examIndex">1 / 40</span>
+              <button type="button" class="btn soft" id="nextQ">Дараах →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="examResult" hidden>
+        <div class="result-banner" id="resultBanner" hidden>Хугацаа дууслаа — хариултууд автоматаар хадгалагдлаа.</div>
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Дүгнэлт</span>
+            <h1>Шалгалт дууслаа</h1>
+            <p class="lead">Хариултаа доороос хянаж, «Сурсан» тэмдэглэлээ шинэчилээрэй.</p>
+          </div>
+          <div class="page-head-actions no-print">
+            <button type="button" class="btn soft" id="exportBtn">Хариулт татах</button>
+            <button type="button" class="btn ghost" id="printBtn">Хэвлэх</button>
+            <button type="button" class="btn primary" id="newExamBtn">Шинэ шалгалт</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><span class="stat-icon" aria-hidden="true">✓</span><div><strong id="resAnswered">0 / 40</strong><span>Хариулсан</span></div></div>
+          <div class="stat"><span class="stat-icon" aria-hidden="true">◷</span><div><strong id="resTime">00:00</strong><span>Зарцуулсан хугацаа</span></div></div>
+          <div class="stat"><span class="stat-icon" aria-hidden="true">◎</span><div><strong id="resKnown">0 / 40</strong><span>Нийт сурсан</span></div></div>
+        </div>
+
+        <div id="resultReview" class="review-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= ТУСЛАМЖ ================= -->
+    <section class="view" id="view-reference" hidden>
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Лавлах</span>
+          <h1>Туслах хэсэг</h1>
+          <p class="lead">Үсгийн хүснэгт, гол нэр томьёо, бэлтгэлийн зөвлөмж.</p>
+        </div>
+      </div>
+
+      <div class="ref-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Төвөд үсэг</h2>
+            <span class="pill">30 гийгүүлэгч</span>
+          </div>
+          <div class="alphabet" id="alphabetGrid"></div>
+          <h3 class="subhead">Эгшиг</h3>
+          <div class="vowel-row" id="vowelRow"></div>
+          <p class="fineprint">Төвөд бичгээр эгшиг нь гийгүүлэгчийн дээр эсвэл доор тэмдэг хэлбэрээр залгагддаг. Тэмдэггүй үед «а» эгшиг агуулагдана.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Гол нэр томьёо</h2>
+            <span class="pill">Сануулах</span>
+          </div>
+          <div class="term-list" id="termList"></div>
+          <p class="fineprint">Эдгээр нь сануулах орчуулга. Шалгалтад албан ёсны тодорхойлолтыг хичээлийн материалаар баталгаажуулна уу.</p>
+        </section>
+      </div>
+
+      <section class="panel tips-panel">
+        <div class="panel-head"><h2>Хэрхэн бэлдэх вэ?</h2></div>
+        <div class="tips">
+          <div><span>01</span><h3>Эхлээд бүтцийг ойлго</h3><p>1–7-р асуултаар үсэг, толгойт, зүүлт, өмнөт/дагавар үсгийн бүтцийг тодорхойл.</p></div>
+          <div><span>02</span><h3>Дараа нь холбоос</h3><p>སླར་བསྡུ, ལ་དོན, ཨི་ལྡན зэрэг холбоосын ангилал, утга, залгах дүрмийг хүснэгтээр цээжил.</p></div>
+          <div><span>03</span><h3>Жишээгээр батал</h3><p>13 үг дээр нөхцөл залгаж дадлага хий. Алдаагаа «Дахин» гэж тэмдэглэ.</p></div>
+          <div><span>04</span><h3>Цагтай шалгалт</h3><p>60 минутад 40 асуулт гэж тооцвол асуулт бүрт дунджаар 1.5 минут байна.</p></div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="panel-head"><h2>Тохиргоо</h2></div>
+        <div class="settings-row">
+          <div><b>Харанхуй горим</b><span>Нүдэнд эвтэйхэн уншина.</span></div>
+          <button type="button" class="btn soft" id="themeToggle2">Солих</button>
+        </div>
+        <div class="settings-row">
+          <div><b>Явцыг устгах</b><span>Сурсан тэмдэглэл, хариулт, шалгалтын түүх бүгд устана.</span></div>
+          <button type="button" class="btn danger" id="resetProgress">Устгах</button>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

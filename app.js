@@ -1,0 +1,873 @@
+(() => {
+  'use strict';
+
+  /* ================= ТӨЛӨВ ================= */
+
+  const STORE_KEY = 'tibetan-exam-01-v1';
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const CAT = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+  const defaultState = () => ({
+    status: {},
+    notes: {},
+    exam: null,
+    theme: 'light'
+  });
+
+  let state;
+  try {
+    state = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
+  } catch (e) {
+    state = defaultState();
+  }
+  state.status = state.status || {};
+  state.notes = state.notes || {};
+  if (state.exam) state.exam.answers = state.exam.answers || {};
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Хадгалж чадсангүй:', e);
+    }
+  }
+
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const catOf = q => CAT[q.cat] || CAT.script;
+  const fmtDuration = ms => {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  };
+
+  function counts() {
+    let known = 0, learning = 0, notes = 0;
+    QUESTIONS.forEach(q => {
+      const st = state.status[q.id];
+      if (st === 'known') known++;
+      if (st === 'learning') learning++;
+      if ((state.notes[q.id] || '').trim()) notes++;
+    });
+    return { known, learning, notes, total: QUESTIONS.length };
+  }
+
+  function wordsHTML(words) {
+    if (!words || !words.length) return '';
+    return `<div class="words">${words.map(w => {
+      const tib = /[\u0F00-\u0FFF]/.test(w);
+      return `<span class="word ${tib ? 'tib' : ''}">${esc(w)}</span>`;
+    }).join('')}</div>`;
+  }
+
+  /* Текст доторх төвөд хэсгийг том, тод фонтоор ялгана */
+  function formatText(text) {
+    return String(text).split(/([\u0F00-\u0FFF]+)/).map(part => {
+      if (/[\u0F00-\u0FFF]/.test(part)) {
+        return `<span class="tib-inline">${esc(part)}</span>`;
+      }
+      return esc(part);
+    }).join('');
+  }
+
+  /* ================= ТОСТ ================= */
+
+  let toastTimer = null;
+  function toast(message) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  /* ================= ТЕМА ================= */
+
+  const ICONS = {
+    sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
+  };
+
+  function applyTheme() {
+    const dark = state.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const btn = $('#themeToggle');
+    if (btn) {
+      btn.innerHTML = dark ? ICONS.sun : ICONS.moon;
+      btn.setAttribute('aria-label', dark ? 'Гэрэл горим' : 'Харанхуй горим');
+    }
+    const btn2 = $('#themeToggle2');
+    if (btn2) btn2.textContent = dark ? 'Гэрэл горим' : 'Харанхуй горим';
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    save();
+    applyTheme();
+  }
+
+  /* ================= ХАРАГДАЦ ================= */
+
+  const VIEWS = ['dashboard', 'list', 'cards', 'exam', 'reference'];
+  let currentView = 'dashboard';
+
+  function showView(name) {
+    if (!VIEWS.includes(name)) name = 'dashboard';
+    currentView = name;
+
+    VIEWS.forEach(v => {
+      const el = document.getElementById('view-' + v);
+      if (el) el.hidden = v !== name;
+    });
+    $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+
+    if (name === 'dashboard') renderDashboard();
+    if (name === 'list') renderList();
+    if (name === 'cards') {
+      if (!deck.length) buildDeck();
+      else renderCard();
+    }
+    if (name === 'exam') renderExam();
+    if (name === 'reference') renderReference();
+
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ================= САМБАР ================= */
+
+  function renderDashboard() {
+    const c = counts();
+    const pct = Math.round((c.known / c.total) * 100);
+
+    const ringValue = $('#ringValue');
+    if (!ringValue) return;
+    ringValue.textContent = pct + '%';
+    $('#ringKnown').textContent = `${c.known} / ${c.total}`;
+    $('#statKnown').textContent = c.known;
+    $('#statLearning').textContent = c.learning;
+    $('#statNotes').textContent = c.notes;
+
+    const circumference = 2 * Math.PI * 54;
+    const circle = $('#ringProgress');
+    circle.style.strokeDasharray = String(circumference);
+    circle.style.strokeDashoffset = String(circumference * (1 - c.known / c.total));
+
+    $('#catProgress').innerHTML = CATEGORIES.map(cat => {
+      const qs = QUESTIONS.filter(q => q.cat === cat.id);
+      const known = qs.filter(q => state.status[q.id] === 'known').length;
+      const p = qs.length ? Math.round((known / qs.length) * 100) : 0;
+      return `<div class="cat-row">
+        <div class="cat-row-head">
+          <span><i class="dot" style="background:${cat.color}"></i>${esc(cat.label)}</span>
+          <b>${known}/${qs.length}</b>
+        </div>
+        <div class="bar"><i style="width:${p}%;background:${cat.color}"></i></div>
+      </div>`;
+    }).join('');
+
+    const plan = [
+      { day: 1, label: 'Үсэг ба бичлэг', range: [1, 7] },
+      { day: 2, label: 'Тийн ялгал ба холбоос', range: [8, 10] },
+      { day: 3, label: 'སླར་བསྡུ ба ལ་དོན', range: [11, 18] },
+      { day: 4, label: 'Тийн ялгалын утга', range: [19, 23] },
+      { day: 5, label: 'ཨི་ལྡན ба 3-р тийн ялгал', range: [24, 30] },
+      { day: 6, label: 'རྒྱན་སྡུད ба үгийн бүтэц', range: [31, 36] },
+      { day: 7, label: 'Орчуулга ба шалгалтын загвар', range: [37, 40] }
+    ];
+
+    $('#planList').innerHTML = plan.map(p => {
+      const qs = QUESTIONS.filter(q => q.id >= p.range[0] && q.id <= p.range[1]);
+      const done = qs.every(q => state.status[q.id] === 'known');
+      return `<li class="${done ? 'done' : ''}">
+        <span class="plan-day">${p.day}</span>
+        <span class="plan-label">${formatText(p.label)}<small>Асуулт ${p.range[0]}–${p.range[1]}</small></span>
+        <span class="plan-check">${done ? '✓' : ''}</span>
+      </li>`;
+    }).join('');
+  }
+
+  /* ================= АСУУЛТЫН САН ================= */
+
+  let listFilter = { q: '', cat: 'all', status: 'all' };
+
+  function buildCatFilters() {
+    const wrap = $('#catFilters');
+    wrap.innerHTML = [{ id: 'all', label: 'Бүгд' }, ...CATEGORIES].map(c =>
+      `<button type="button" class="filter-chip" data-cat="${c.id}">${esc(c.label)}</button>`
+    ).join('');
+  }
+
+  function syncFilters() {
+    const search = $('#searchInput');
+    if (search) search.value = listFilter.q;
+    const status = $('#statusFilter');
+    if (status) status.value = listFilter.status;
+    $$('#catFilters .filter-chip').forEach(b => {
+      b.classList.toggle('active', b.dataset.cat === listFilter.cat);
+    });
+    const clear = $('#clearFilters');
+    if (clear) clear.hidden = !(listFilter.q || listFilter.cat !== 'all' || listFilter.status !== 'all');
+  }
+
+  function filteredQuestions() {
+    const term = listFilter.q.trim().toLowerCase();
+    return QUESTIONS.filter(q => {
+      if (listFilter.cat !== 'all' && q.cat !== listFilter.cat) return false;
+      const st = state.status[q.id] || 'none';
+      if (listFilter.status !== 'all' && st !== listFilter.status) return false;
+      if (!term) return true;
+      const hay = (q.q + ' ' + (q.words || []).join(' ') + ' ' + catOf(q).label).toLowerCase();
+      return hay.includes(term);
+    });
+  }
+
+  function qCardHTML(q) {
+    const cat = catOf(q);
+    const st = state.status[q.id] || '';
+    const note = state.notes[q.id] || '';
+    return `<article class="q-card ${st}" data-id="${q.id}">
+      <div class="q-head">
+        <span class="q-num">${pad(q.id)}</span>
+        <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+        <div class="q-actions">
+          <button type="button" class="chip-btn ${st === 'known' ? 'active' : ''}" data-action="known" aria-pressed="${st === 'known'}">✓ Сурсан</button>
+          <button type="button" class="chip-btn ${st === 'learning' ? 'active' : ''}" data-action="learning" aria-pressed="${st === 'learning'}">↻ Дахин</button>
+          <button type="button" class="copy-btn" data-action="copy" title="Асуултыг хуулах" aria-label="Асуултыг хуулах">${ICONS.copy}</button>
+        </div>
+      </div>
+      <p class="q-text">${formatText(q.q)}</p>
+      ${wordsHTML(q.words)}
+      <details class="q-notes" ${note.trim() ? 'open' : ''}>
+        <summary class="${note.trim() ? 'has-note' : ''}">Миний хариулт</summary>
+        <textarea data-note="${q.id}" rows="4" placeholder="Энд өөрийн хариултаа бичээрэй…">${esc(note)}</textarea>
+      </details>
+    </article>`;
+  }
+
+  function renderList() {
+    const items = filteredQuestions();
+    $('#questionList').innerHTML = items.map(qCardHTML).join('');
+    $('#listCount').textContent = `${items.length} / ${QUESTIONS.length} асуулт`;
+    $('#emptyState').hidden = items.length !== 0;
+    $('#expandAllBtn').textContent = 'Бүгдийг нээх';
+    syncFilters();
+  }
+
+  function updateCardStatus(id) {
+    const card = document.querySelector(`#questionList .q-card[data-id="${id}"]`);
+    if (!card) return;
+    const st = state.status[id] || '';
+    card.classList.toggle('known', st === 'known');
+    card.classList.toggle('learning', st === 'learning');
+    const known = card.querySelector('[data-action="known"]');
+    const learning = card.querySelector('[data-action="learning"]');
+    if (known) {
+      known.classList.toggle('active', st === 'known');
+      known.setAttribute('aria-pressed', String(st === 'known'));
+    }
+    if (learning) {
+      learning.classList.toggle('active', st === 'learning');
+      learning.setAttribute('aria-pressed', String(st === 'learning'));
+    }
+  }
+
+  function toggleStatus(id, status) {
+    if (state.status[id] === status) delete state.status[id];
+    else state.status[id] = status;
+    save();
+    if (listFilter.status !== 'all') renderList();
+    else updateCardStatus(id);
+    renderDashboard();
+  }
+
+  async function copyQuestion(id) {
+    const q = QUESTIONS.find(x => x.id === id);
+    if (!q) return;
+    const text = `${pad(q.id)}. ${q.q}${q.words ? '\n' + q.words.join('  ') : ''}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Асуулт хуулагдлаа');
+    } catch (e) {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    toast(ok ? 'Асуулт хуулагдлаа' : 'Хуулж чадсангүй');
+  }
+
+  function openNote(id) {
+    listFilter = { q: '', cat: 'all', status: 'all' };
+    syncFilters();
+    showView('list');
+    setTimeout(() => {
+      const card = document.querySelector(`#questionList .q-card[data-id="${id}"]`);
+      if (!card) return;
+      const details = card.querySelector('details');
+      if (details) details.open = true;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ta = card.querySelector('textarea');
+      if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 350);
+    }, 80);
+  }
+
+  /* ================= ФЛАШКАРТ ================= */
+
+  let deck = [];
+  let deckPos = 0;
+  let deckFlipped = false;
+  let deckShuffle = false;
+
+  function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function buildDeck(ids, shuffle, note) {
+    deck = (ids || QUESTIONS.map(q => q.id)).slice();
+    if (shuffle) shuffleInPlace(deck);
+    deckPos = 0;
+    deckFlipped = false;
+    const deckNote = $('#deckNote');
+    if (deckNote) deckNote.textContent = note || 'Бүх асуулт';
+    renderCard();
+  }
+
+  function renderCard() {
+    const card = $('#flashcard');
+    const done = $('#deckDone');
+    const controls = $('#cardControls');
+    const counter = $('#cardCounter');
+    const bar = $('#cardBar');
+    if (!card) return;
+
+    if (!deck.length) {
+      buildDeck();
+      return;
+    }
+
+    if (deckPos >= deck.length) {
+      card.hidden = true;
+      controls.hidden = true;
+      done.hidden = false;
+      counter.textContent = `${deck.length} / ${deck.length}`;
+      bar.style.width = '100%';
+      $('#doneText').textContent = `${deck.length} картыг давлаа. Дахин давтах уу?`;
+      return;
+    }
+
+    done.hidden = true;
+    card.hidden = false;
+    controls.hidden = false;
+
+    const q = QUESTIONS.find(x => x.id === deck[deckPos]);
+    const cat = catOf(q);
+    const note = (state.notes[q.id] || '').trim();
+    const st = state.status[q.id] || '';
+
+    $('#cardFront').innerHTML = `
+      <div class="card-top">
+        <span class="q-num">${pad(q.id)}</span>
+        <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+        <span class="card-side">Асуулт</span>
+      </div>
+      <p class="card-question">${formatText(q.q)}</p>
+      ${wordsHTML(q.words)}
+      <div class="card-hint">↻ Картыг дарж эргүүлэх</div>`;
+
+    $('#cardBack').innerHTML = `
+      <div class="card-top">
+        <span class="q-num">${pad(q.id)}</span>
+        <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+        <span class="card-side">Шалгах</span>
+      </div>
+      <div class="card-back-body">
+        <span class="eyebrow">Өөрийгөө үнэл</span>
+        <h3>Хариулж чадсан уу?</h3>
+        <p>Доорх товчоор өөрийгөө «Мэдсэн» эсвэл «Дахин» гэж тэмдэглээрэй.</p>
+        ${note
+          ? `<div class="back-note">${esc(note)}</div>`
+          : `<div class="back-note empty-note">Хариултын тэмдэглэл байхгүй. <button type="button" class="link-btn" data-open-note="${q.id}">Хариулт бичих →</button></div>`}
+      </div>
+      <div class="back-status">
+        ${st === 'known' ? '<span class="pill">✓ Сурсан гэж тэмдэглэсэн</span>' : ''}
+        ${st === 'learning' ? '<span class="pill">↻ Дахин давтах</span>' : ''}
+      </div>`;
+
+    card.classList.toggle('flipped', deckFlipped);
+    card.setAttribute('aria-label', deckFlipped ? 'Картыг буцаах' : 'Картыг эргүүлэх');
+    counter.textContent = `${deckPos + 1} / ${deck.length}`;
+    bar.style.width = `${((deckPos + 1) / deck.length) * 100}%`;
+  }
+
+  function flipCard() {
+    if (deckPos >= deck.length) return;
+    deckFlipped = !deckFlipped;
+    const card = $('#flashcard');
+    card.classList.toggle('flipped', deckFlipped);
+    card.setAttribute('aria-label', deckFlipped ? 'Картыг буцаах' : 'Картыг эргүүлэх');
+  }
+
+  function moveCard(dir) {
+    if (!deck.length) return;
+    deckPos = Math.max(0, Math.min(deck.length - 1, deckPos + dir));
+    deckFlipped = false;
+    renderCard();
+  }
+
+  function markCard(status) {
+    if (deckPos >= deck.length) return;
+    state.status[deck[deckPos]] = status;
+    save();
+    deckPos++;
+    deckFlipped = false;
+    renderCard();
+    renderDashboard();
+  }
+
+  function setShuffleButton() {
+    const btn = $('#shuffleToggle');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(deckShuffle));
+    btn.classList.toggle('primary', deckShuffle);
+    btn.classList.toggle('soft', !deckShuffle);
+  }
+
+  /* ================= ШАЛГАЛТ ================= */
+
+  let timerId = null;
+
+  function stopTimer() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (!state.exam || state.exam.finished) return;
+    tickTimer();
+    timerId = setInterval(tickTimer, 500);
+  }
+
+  function tickTimer() {
+    const ex = state.exam;
+    if (!ex || ex.finished) { stopTimer(); return; }
+
+    const now = Date.now();
+    let ms, label;
+    if (ex.durationMin > 0) {
+      ms = ex.startedAt + ex.durationMin * 60000 - now;
+      label = 'Үлдсэн хугацаа';
+      if (ms <= 0) { finishExam(true); return; }
+    } else {
+      ms = now - ex.startedAt;
+      label = 'Өнгөрсөн хугацаа';
+    }
+
+    const timerEl = $('#examTimer');
+    if (timerEl) {
+      timerEl.textContent = fmtDuration(ms);
+      timerEl.classList.toggle('warn', ex.durationMin > 0 && ms <= 5 * 60000);
+    }
+    const labelEl = $('#timerLabel');
+    if (labelEl) labelEl.textContent = label;
+  }
+
+  function renderExam() {
+    const setup = $('#examSetup');
+    const run = $('#examRun');
+    const result = $('#examResult');
+    const ex = state.exam;
+
+    if (!ex) {
+      stopTimer();
+      setup.hidden = false;
+      run.hidden = true;
+      result.hidden = true;
+      return;
+    }
+
+    if (ex.finished) {
+      stopTimer();
+      setup.hidden = true;
+      run.hidden = true;
+      result.hidden = false;
+      renderResult();
+      return;
+    }
+
+    setup.hidden = true;
+    run.hidden = false;
+    result.hidden = true;
+    renderExamQuestion();
+    renderExamGrid();
+    startTimer();
+  }
+
+  function renderExamQuestion() {
+    const ex = state.exam;
+    if (!ex) return;
+    const q = QUESTIONS[ex.index] || QUESTIONS[0];
+    const cat = catOf(q);
+
+    $('#examQNum').textContent = pad(q.id);
+    const catEl = $('#examQCat');
+    catEl.textContent = cat.label;
+    catEl.style.setProperty('--cat', cat.color);
+    $('#examQuestionText').innerHTML = `<p class="q-text">${formatText(q.q)}</p>${wordsHTML(q.words)}`;
+    $('#examAnswer').value = ex.answers[q.id] || '';
+    $('#examIndex').textContent = `${ex.index + 1} / ${QUESTIONS.length}`;
+    $('#prevQ').disabled = ex.index === 0;
+    $('#nextQ').disabled = ex.index === QUESTIONS.length - 1;
+  }
+
+  function renderExamGrid() {
+    const ex = state.exam;
+    if (!ex) return;
+    const answered = QUESTIONS.filter(q => (ex.answers[q.id] || '').trim()).length;
+
+    $('#examGrid').innerHTML = QUESTIONS.map((q, i) => {
+      const has = (ex.answers[q.id] || '').trim();
+      return `<button type="button" class="exam-dot ${has ? 'answered' : ''} ${i === ex.index ? 'current' : ''}" data-index="${i}" aria-label="Асуулт ${q.id}${has ? ', хариулсан' : ''}">${q.id}</button>`;
+    }).join('');
+
+    $('#examAnswered').textContent = `${answered} / ${QUESTIONS.length}`;
+    $('#examProgressBar').style.width = `${(answered / QUESTIONS.length) * 100}%`;
+    $('#examNavHint').textContent = `${ex.index + 1} / ${QUESTIONS.length}`;
+  }
+
+  function goExam(dir) {
+    const ex = state.exam;
+    if (!ex || ex.finished) return;
+    const next = Math.max(0, Math.min(QUESTIONS.length - 1, ex.index + dir));
+    if (next === ex.index) return;
+    ex.index = next;
+    save();
+    renderExamQuestion();
+    renderExamGrid();
+  }
+
+  function finishExam(auto) {
+    const ex = state.exam;
+    if (!ex || ex.finished) return;
+
+    if (!auto) {
+      const unanswered = QUESTIONS.filter(q => !((ex.answers[q.id] || '').trim())).length;
+      if (unanswered > 0 && !window.confirm(`${unanswered} асуулт хариулаагүй байна. Шалгалтыг дуусгах уу?`)) return;
+    }
+
+    ex.finished = true;
+    ex.finishedAt = Date.now();
+    ex.autoFinished = Boolean(auto);
+    save();
+    stopTimer();
+    renderExam();
+    toast(auto ? 'Хугацаа дууслаа' : 'Шалгалт хадгалагдлаа');
+  }
+
+  function renderResult() {
+    const ex = state.exam;
+    if (!ex) return;
+    const answered = QUESTIONS.filter(q => (ex.answers[q.id] || '').trim()).length;
+    const elapsed = (ex.finishedAt || Date.now()) - ex.startedAt;
+
+    $('#resAnswered').textContent = `${answered} / ${QUESTIONS.length}`;
+    $('#resTime').textContent = fmtDuration(elapsed);
+    $('#resKnown').textContent = `${counts().known} / ${QUESTIONS.length}`;
+    $('#resultBanner').hidden = !ex.autoFinished;
+
+    $('#resultReview').innerHTML = QUESTIONS.map(q => {
+      const answer = (ex.answers[q.id] || '').trim();
+      const cat = catOf(q);
+      return `<article class="review-card ${answer ? '' : 'unanswered'}">
+        <div class="review-head">
+          <span class="q-num">${pad(q.id)}</span>
+          <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+        </div>
+        <p class="q-text">${formatText(q.q)}</p>
+        ${wordsHTML(q.words)}
+        <div class="review-answer">${answer ? esc(answer).replace(/\n/g, '<br>') : '<em>Хариулаагүй</em>'}</div>
+      </article>`;
+    }).join('');
+  }
+
+  function exportAnswers() {
+    const ex = state.exam;
+    if (!ex) return;
+    const lines = [
+      'Явцын шалгалт №01 — Төвөд хэл зүй /Гусидын үндэс/',
+      'Огноо: ' + new Date().toLocaleString('mn-MN'),
+      ''
+    ];
+    QUESTIONS.forEach(q => {
+      lines.push(`${pad(q.id)}. ${q.q}`);
+      if (q.words) lines.push('   ' + q.words.join('  '));
+      lines.push('   Хариулт: ' + ((ex.answers[q.id] || '').trim() || '—'));
+      lines.push('');
+    });
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'явцын-шалгалт-01-хариулт.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Хариулт татагдлаа');
+  }
+
+  /* ================= ЛАВЛАХ ================= */
+
+  function renderReference() {
+    const grid = $('#alphabetGrid');
+    if (!grid || grid.dataset.ready) return;
+
+    grid.innerHTML = ALPHABET.map(ch => `<span>${ch}</span>`).join('');
+    $('#vowelRow').innerHTML = VOWELS.map(v =>
+      `<div><span class="v-sign">${v.sign}</span><span class="v-name">${v.name}</span></div>`
+    ).join('');
+    $('#termList').innerHTML = TERMS.map(t =>
+      `<div class="term-row">
+        <span class="term-tib">${t.tib}</span>
+        <span class="term-mn">${esc(t.mn)}</span>
+        <span class="term-ref">${t.ref}</span>
+      </div>`
+    ).join('');
+    grid.dataset.ready = '1';
+  }
+
+  /* ================= ХОЛБООС ================= */
+
+  function bindEvents() {
+    $('#themeToggle').addEventListener('click', toggleTheme);
+    $('#themeToggle2').addEventListener('click', toggleTheme);
+
+    document.addEventListener('click', e => {
+      const viewBtn = e.target.closest('[data-view]');
+      if (viewBtn) {
+        e.preventDefault();
+        showView(viewBtn.dataset.view);
+        return;
+      }
+      const noteBtn = e.target.closest('[data-open-note]');
+      if (noteBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        openNote(Number(noteBtn.dataset.openNote));
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const name = location.hash.replace('#', '') || 'dashboard';
+      if (name !== currentView) showView(name);
+    });
+
+    /* --- самбар --- */
+    $('#startReviewBtn').addEventListener('click', () => {
+      const unknown = QUESTIONS.filter(q => state.status[q.id] !== 'known').map(q => q.id);
+      const ids = unknown.length ? unknown : QUESTIONS.map(q => q.id);
+      buildDeck(ids, false, unknown.length ? 'Дахин шаардлагатай асуултууд' : 'Бүх асуулт');
+      showView('cards');
+    });
+
+    /* --- жагсаалт --- */
+    $('#searchInput').addEventListener('input', e => {
+      listFilter.q = e.target.value;
+      renderList();
+    });
+
+    $('#statusFilter').addEventListener('change', e => {
+      listFilter.status = e.target.value;
+      renderList();
+    });
+
+    $('#catFilters').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      listFilter.cat = btn.dataset.cat;
+      renderList();
+    });
+
+    $('#clearFilters').addEventListener('click', () => {
+      listFilter = { q: '', cat: 'all', status: 'all' };
+      renderList();
+    });
+
+    $('#expandAllBtn').addEventListener('click', () => {
+      const details = $$('#questionList details');
+      if (!details.length) return;
+      const allOpen = details.every(d => d.open);
+      details.forEach(d => { d.open = !allOpen; });
+      $('#expandAllBtn').textContent = allOpen ? 'Бүгдийг нээх' : 'Бүгдийг хаах';
+    });
+
+    $('#questionList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const card = btn.closest('.q-card');
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      const action = btn.dataset.action;
+      if (action === 'known' || action === 'learning') toggleStatus(id, action);
+      else if (action === 'copy') copyQuestion(id);
+    });
+
+    $('#questionList').addEventListener('input', e => {
+      const ta = e.target.closest('textarea[data-note]');
+      if (!ta) return;
+      const id = Number(ta.dataset.note);
+      state.notes[id] = ta.value;
+      save();
+      const summary = ta.closest('details')?.querySelector('summary');
+      if (summary) summary.classList.toggle('has-note', Boolean(ta.value.trim()));
+    });
+
+    /* --- флашкарт --- */
+    $('#flashcard').addEventListener('click', e => {
+      if (e.target.closest('button, a')) return;
+      flipCard();
+    });
+
+    $('#flipBtn').addEventListener('click', flipCard);
+    $('#knownBtn').addEventListener('click', () => markCard('known'));
+    $('#againBtn').addEventListener('click', () => markCard('learning'));
+
+    $('#restartDeck').addEventListener('click', () => {
+      buildDeck(QUESTIONS.map(q => q.id), deckShuffle, deckShuffle ? 'Холилдсон дараалал' : 'Бүх асуулт');
+    });
+    $('#doneRestart').addEventListener('click', () => {
+      buildDeck(QUESTIONS.map(q => q.id), deckShuffle, deckShuffle ? 'Холилдсон дараалал' : 'Бүх асуулт');
+    });
+
+    $('#shuffleToggle').addEventListener('click', () => {
+      deckShuffle = !deckShuffle;
+      setShuffleButton();
+      buildDeck(QUESTIONS.map(q => q.id), deckShuffle, deckShuffle ? 'Холилдсон дараалал' : 'Бүх асуулт');
+    });
+
+    /* --- шалгалт --- */
+    $('#startExam').addEventListener('click', () => {
+      const checked = $('input[name="duration"]:checked');
+      const minutes = Number(checked ? checked.value : 60);
+      state.exam = {
+        startedAt: Date.now(),
+        durationMin: minutes,
+        answers: {},
+        index: 0,
+        finished: false,
+        finishedAt: null,
+        autoFinished: false
+      };
+      save();
+      renderExam();
+      toast('Шалгалт эхэллээ. Амжилт хүсье!');
+    });
+
+    $('#finishExam').addEventListener('click', () => finishExam(false));
+    $('#prevQ').addEventListener('click', () => goExam(-1));
+    $('#nextQ').addEventListener('click', () => goExam(1));
+
+    $('#examAnswer').addEventListener('input', e => {
+      const ex = state.exam;
+      if (!ex || ex.finished) return;
+      const q = QUESTIONS[ex.index];
+      ex.answers[q.id] = e.target.value;
+      save();
+      renderExamGrid();
+    });
+
+    $('#examGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-index]');
+      const ex = state.exam;
+      if (!btn || !ex || ex.finished) return;
+      ex.index = Number(btn.dataset.index);
+      save();
+      renderExamQuestion();
+      renderExamGrid();
+    });
+
+    $('#printBtn').addEventListener('click', () => window.print());
+    $('#exportBtn').addEventListener('click', exportAnswers);
+
+    $('#newExamBtn').addEventListener('click', () => {
+      if (!window.confirm('Шалгалтын хариултыг устгаад шинээр эхлэх үү?')) return;
+      state.exam = null;
+      save();
+      renderExam();
+    });
+
+    /* --- тохиргоо --- */
+    $('#resetProgress').addEventListener('click', () => {
+      if (!window.confirm('Бүх явц, хариулт, шалгалтын түүхийг устгах уу? Энэ үйлдлийг буцаах боломжгүй.')) return;
+      const theme = state.theme;
+      state = defaultState();
+      state.theme = theme;
+      save();
+      listFilter = { q: '', cat: 'all', status: 'all' };
+      deckShuffle = false;
+      setShuffleButton();
+      buildDeck(QUESTIONS.map(q => q.id), false, 'Бүх асуулт');
+      renderDashboard();
+      renderList();
+      renderExam();
+      toast('Явц устгагдлаа');
+    });
+
+    /* --- гарын товчлуур --- */
+    document.addEventListener('keydown', e => {
+      if (currentView !== 'cards') return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (['input', 'textarea', 'select'].includes(tag)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        moveCard(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        moveCard(-1);
+      }
+    });
+  }
+
+  /* ================= ЭХЛЭЛ ================= */
+
+  function init() {
+    applyTheme();
+    buildCatFilters();
+    syncFilters();
+    setShuffleButton();
+    bindEvents();
+
+    const initial = (location.hash || '#dashboard').replace('#', '');
+    showView(VIEWS.includes(initial) ? initial : 'dashboard');
+  }
+
+  init();
+})();
