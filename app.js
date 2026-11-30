@@ -228,25 +228,6 @@
       </div>`;
     }).join('');
 
-    const plan = [
-      { day: 1, label: 'Үсэг ба бичлэг', range: [1, 7] },
-      { day: 2, label: 'Тийн ялгал ба холбоос', range: [8, 10] },
-      { day: 3, label: 'སླར་བསྡུ ба ལ་དོན', range: [11, 18] },
-      { day: 4, label: 'Тийн ялгалын утга', range: [19, 23] },
-      { day: 5, label: 'ཨི་ལྡན ба 3-р тийн ялгал', range: [24, 30] },
-      { day: 6, label: 'རྒྱན་སྡུད ба үгийн бүтэц', range: [31, 36] },
-      { day: 7, label: 'Орчуулга ба шалгалтын загвар', range: [37, 40] }
-    ];
-
-    $('#planList').innerHTML = plan.map(p => {
-      const qs = QUESTIONS.filter(q => q.id >= p.range[0] && q.id <= p.range[1]);
-      const done = qs.every(q => state.status[q.id] === 'known');
-      return `<li class="${done ? 'done' : ''}">
-        <span class="plan-day">${p.day}</span>
-        <span class="plan-label">${formatText(p.label)}<small>Асуулт ${p.range[0]}–${p.range[1]}</small></span>
-        <span class="plan-check">${done ? '✓' : ''}</span>
-      </li>`;
-    }).join('');
   }
 
   /* ================= АСУУЛТЫН САН ================= */
