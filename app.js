@@ -13,6 +13,7 @@
     status: {},
     notes: {},
     exam: null,
+    practice: {},
     theme: 'light'
   });
 
@@ -24,6 +25,7 @@
   }
   state.status = state.status || {};
   state.notes = state.notes || {};
+  state.practice = state.practice || {};
   if (state.exam) state.exam.answers = state.exam.answers || {};
 
   function save() {
@@ -169,7 +171,7 @@
 
   /* ================= ХАРАГДАЦ ================= */
 
-  const VIEWS = ['dashboard', 'list', 'answers', 'cards', 'exam', 'reference'];
+  const VIEWS = ['dashboard', 'list', 'answers', 'practice', 'cards', 'exam', 'reference'];
   let currentView = 'dashboard';
 
   function showView(name) {
@@ -185,6 +187,7 @@
     if (name === 'dashboard') renderDashboard();
     if (name === 'list') renderList();
     if (name === 'answers') renderAnswerBank();
+    if (name === 'practice') renderPractice();
     if (name === 'cards') {
       if (!deck.length) buildDeck();
       else renderCard();
@@ -313,6 +316,175 @@
         <div class="answer-body">${answerBody(q.id)}</div>
       </article>`;
     }).join('');
+  }
+
+  /* ================= ҮГИЙН АРД ХОЛБООС ЗАЛГАХ ДАСГАЛ ================= */
+
+  let practiceSetId = PRACTICE_SETS[0].id;
+  let practicePos = 0;
+  let practiceLast = { key: null, particle: null };
+
+  const practiceSet = id => PRACTICE_SETS.find(s => s.id === id) || PRACTICE_SETS[0];
+  const practiceWord = w => PRACTICE_WORDS.find(x => x.w === w);
+  const practiceKey = (setId, word) => `${setId}:${word}`;
+  const practiceSetWords = set => set.words.map(practiceWord).filter(Boolean);
+
+  function practiceShuffle(arr, seed) {
+    const a = arr.slice();
+    let s = (seed || 1) * 9301 + 49297;
+    for (let i = a.length - 1; i > 0; i--) {
+      s = (s * 9301 + 49297) % 233280;
+      const j = s % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function practiceCorrect(set, end) {
+    return (set.map[end] || set.map['མཐའ་མེད']).slice();
+  }
+
+  function practiceJoin(word, particle, end) {
+    if (end === 'འ' && ['འི', 'འིས', 'འང', 'ར'].includes(particle)) {
+      return word.slice(0, -1) + particle;
+    }
+    if (end === 'མཐའ་མེད' && (/^འ/.test(particle) || particle === 'ར')) {
+      return word + particle;
+    }
+    return word + '་' + particle;
+  }
+
+  function practiceOptions(set, word, idx) {
+    const correct = practiceCorrect(set, word.end);
+    const others = set.pool.filter(p => !correct.includes(p));
+    const picks = [];
+    for (let i = 0; i < Math.min(3, others.length); i++) {
+      picks.push(others[(idx * 3 + i) % others.length]);
+    }
+    return practiceShuffle([correct[0], ...picks], idx + word.w.length);
+  }
+
+  function renderPracticeSetTabs() {
+    const wrap = $('#practiceSets');
+    if (!wrap) return;
+    wrap.innerHTML = PRACTICE_SETS.map(s => {
+      const words = practiceSetWords(s);
+      const done = words.filter(w => state.practice[practiceKey(s.id, w.w)] === true).length;
+      return `<button type="button" class="practice-set-tab ${s.id === practiceSetId ? 'active' : ''}" data-practice-set="${s.id}">
+        <span class="tib-inline">${esc(s.title)}</span>
+        <small>${esc(s.label)} · ${done}/${words.length}</small>
+      </button>`;
+    }).join('');
+  }
+
+  function renderPracticeDots(set, words) {
+    const grid = $('#practiceDots');
+    if (!grid) return;
+    grid.innerHTML = words.map((word, i) => {
+      const st = state.practice[practiceKey(set.id, word.w)];
+      const cls = `${st === true ? 'ok' : st === false ? 'no' : ''} ${i === practicePos ? 'current' : ''}`;
+      return `<button type="button" class="practice-dot ${cls}" data-practice-index="${i}" aria-label="${i + 1}-р дасгал">${i + 1}</button>`;
+    }).join('');
+  }
+
+  function renderPracticeProgress(set, words) {
+    const ok = words.filter(w => state.practice[practiceKey(set.id, w.w)] === true).length;
+    $('#practiceProgressText').textContent = `${ok} / ${words.length}`;
+    $('#practiceProgressBar').style.width = `${words.length ? (ok / words.length) * 100 : 0}%`;
+  }
+
+  function renderPracticeQuestion() {
+    const box = $('#practiceQuestion');
+    if (!box) return;
+
+    const set = practiceSet(practiceSetId);
+    const words = practiceSetWords(set);
+    if (!words.length) return;
+    if (practicePos >= words.length) practicePos = 0;
+
+    const item = words[practicePos];
+    const key = practiceKey(set.id, item.w);
+    const ok = state.practice[key] === true;
+    const tried = state.practice[key] === false;
+    const correct = practiceCorrect(set, item.end);
+    const chosen = practiceLast.key === key ? practiceLast.particle : null;
+    const options = practiceOptions(set, item, practicePos);
+
+    box.innerHTML = `
+      <p class="practice-prompt">${formatText(set.prompt)}</p>
+      <div class="practice-word tib">${esc(item.w)}</div>
+      <div class="practice-meta">
+        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b></span>
+        <span class="pill">${esc(item.origin)}</span>
+        <span>${esc(item.mn)}</span>
+      </div>
+      <div class="practice-options" role="group" aria-label="Холбоос сонгох">
+        ${options.map((p, i) => `<button type="button" class="practice-option" data-particle="${esc(p)}" ${ok || chosen ? 'disabled' : ''}>
+          <span class="opt-key">${i + 1}</span><span class="tib-inline">${esc(p)}</span>
+        </button>`).join('')}
+      </div>`;
+
+    const feedback = $('#practiceFeedback');
+    feedback.className = 'practice-feedback';
+    if (ok || chosen) {
+      feedback.hidden = false;
+      feedback.classList.add(chosen && !correct.includes(chosen) ? 'no' : 'ok');
+      const alt = correct.length > 1
+        ? `<p class="fineprint">Өөр хэлбэр: <span class="tib-inline">${esc(practiceJoin(item.w, correct[1], item.end))}</span></p>`
+        : '';
+      feedback.innerHTML = `
+        <b>${chosen && !correct.includes(chosen) ? '✗ Буруу байсан' : '✓ Зөв'}</b>
+        <p>${chosen && !correct.includes(chosen)
+          ? `Таны сонгосон: <span class="tib-inline">${esc(chosen)}</span>. `
+          : ''}Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
+        ${alt}`;
+      $$('#practiceQuestion .practice-option').forEach(b => {
+        if (correct.includes(b.dataset.particle)) b.classList.add('correct');
+        else if (b.dataset.particle === chosen) b.classList.add('wrong');
+        else b.classList.add('muted');
+      });
+    } else if (tried) {
+      feedback.hidden = false;
+      feedback.classList.add('no');
+      feedback.innerHTML = '<b>Өмнө нь буруу байсан — дахин оролдоорой.</b>';
+    } else {
+      feedback.hidden = true;
+      feedback.innerHTML = '';
+    }
+
+    $('#practiceIndex').textContent = `${practicePos + 1} / ${words.length}`;
+    $('#practicePrev').disabled = practicePos === 0;
+    $('#practiceNext').disabled = practicePos === words.length - 1;
+
+    renderPracticeDots(set, words);
+    renderPracticeProgress(set, words);
+
+    const rule = $('#practiceRule');
+    if (rule) rule.innerHTML = renderBlocks(set.ruleBlocks) +
+      `<p class="answer-src">Эх сурвалж: ${formatText(set.source)}</p>`;
+  }
+
+  function renderPractice() {
+    const set = practiceSet(practiceSetId);
+    if (practicePos >= practiceSetWords(set).length) practicePos = 0;
+    renderPracticeSetTabs();
+    renderPracticeQuestion();
+  }
+
+  function answerPractice(particle) {
+    const set = practiceSet(practiceSetId);
+    const words = practiceSetWords(set);
+    const item = words[practicePos];
+    if (!item) return;
+    const key = practiceKey(set.id, item.w);
+    const correct = practiceCorrect(set, item.end);
+    const ok = correct.includes(particle);
+
+    practiceLast = { key, particle };
+    state.practice[key] = ok;
+    save();
+    renderPractice();
+    toast(ok ? 'Зөв!' : 'Дахин оролдоорой');
   }
 
   function updateCardStatus(id) {
@@ -801,6 +973,56 @@
       if (summary) summary.classList.toggle('has-note', Boolean(ta.value.trim()));
     });
 
+    /* --- холбоос залгах дасгал --- */
+    $('#practiceSets').addEventListener('click', e => {
+      const btn = e.target.closest('[data-practice-set]');
+      if (!btn || btn.dataset.practiceSet === practiceSetId) return;
+      practiceSetId = btn.dataset.practiceSet;
+      practicePos = 0;
+      practiceLast = { key: null, particle: null };
+      renderPractice();
+    });
+
+    $('#practiceDots').addEventListener('click', e => {
+      const btn = e.target.closest('[data-practice-index]');
+      if (!btn) return;
+      practicePos = Number(btn.dataset.practiceIndex);
+      practiceLast = { key: null, particle: null };
+      renderPracticeQuestion();
+    });
+
+    $('#practiceQuestion').addEventListener('click', e => {
+      const btn = e.target.closest('.practice-option');
+      if (!btn || btn.disabled) return;
+      answerPractice(btn.dataset.particle);
+    });
+
+    $('#practicePrev').addEventListener('click', () => {
+      practicePos = Math.max(0, practicePos - 1);
+      practiceLast = { key: null, particle: null };
+      renderPracticeQuestion();
+    });
+
+    $('#practiceNext').addEventListener('click', () => {
+      const words = practiceSetWords(practiceSet(practiceSetId));
+      practicePos = Math.min(words.length - 1, practicePos + 1);
+      practiceLast = { key: null, particle: null };
+      renderPracticeQuestion();
+    });
+
+    $('#practiceReset').addEventListener('click', () => {
+      const set = practiceSet(practiceSetId);
+      const prefix = practiceSetId + ':';
+      Object.keys(state.practice).forEach(k => {
+        if (k.startsWith(prefix)) delete state.practice[k];
+      });
+      practicePos = 0;
+      practiceLast = { key: null, particle: null };
+      save();
+      renderPractice();
+      toast(`${set.title} дасгал дахин эхлэв`);
+    });
+
     /* --- флашкарт --- */
     $('#flashcard').addEventListener('click', e => {
       if (e.target.closest('button, a')) return;
@@ -885,19 +1107,41 @@
       save();
       listFilter = { q: '', cat: 'all', status: 'all' };
       deckShuffle = false;
+      practicePos = 0;
+      practiceLast = { key: null, particle: null };
       setShuffleButton();
       buildDeck(QUESTIONS.map(q => q.id), false, 'Бүх асуулт');
       renderDashboard();
       renderList();
+      renderPractice();
       renderExam();
       toast('Явц устгагдлаа');
     });
 
     /* --- гарын товчлуур --- */
     document.addEventListener('keydown', e => {
-      if (currentView !== 'cards') return;
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (['input', 'textarea', 'select'].includes(tag)) return;
+
+      if (currentView === 'practice') {
+        const num = Number(e.key);
+        if (num >= 1 && num <= 9) {
+          const btn = $$('#practiceQuestion .practice-option')[num - 1];
+          if (btn && !btn.disabled) {
+            e.preventDefault();
+            answerPractice(btn.dataset.particle);
+          }
+        } else if (e.key === 'ArrowRight' && !$('#practiceNext').disabled) {
+          e.preventDefault();
+          $('#practiceNext').click();
+        } else if (e.key === 'ArrowLeft' && !$('#practicePrev').disabled) {
+          e.preventDefault();
+          $('#practicePrev').click();
+        }
+        return;
+      }
+
+      if (currentView !== 'cards') return;
       if (e.code === 'Space') {
         e.preventDefault();
         flipCard();

@@ -1234,6 +1234,156 @@ kbd {
 .settings-row b { display: block; font-size: 0.85rem; }
 .settings-row span { color: var(--muted); font-size: 0.73rem; }
 
+/* ================= ҮГИЙН АРД ХОЛБООС ЗАЛГАХ ДАСГАЛ ================= */
+
+.practice-set-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.practice-set-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 132px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--paper-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.practice-set-tab:hover { border-color: var(--line-strong); background: var(--accent-soft); }
+.practice-set-tab.active { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.practice-set-tab .tib-inline { font-size: 1.1rem; line-height: 1.5; }
+.practice-set-tab small { color: var(--muted); font-size: 0.66rem; font-weight: 700; }
+.practice-set-tab.active small { color: color-mix(in srgb, var(--accent-ink) 78%, transparent); }
+
+.practice-workspace { margin-bottom: 18px; }
+.practice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.practice-progress { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; max-width: 420px; }
+.practice-progress span { color: var(--muted); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.practice-progress b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.practice-progress .bar { flex: 1; }
+
+.practice-dots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 5px;
+  margin-bottom: 18px;
+}
+.practice-dot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.practice-dot:hover { border-color: var(--accent); color: var(--accent); }
+.practice-dot.ok { border-color: color-mix(in srgb, var(--jade) 40%, var(--line)); background: var(--jade-soft); color: var(--jade); }
+.practice-dot.no { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-soft); color: var(--gold); }
+.practice-dot.current { border-color: transparent; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.practice-prompt { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; text-align: center; }
+.practice-word {
+  margin: 0 0 10px;
+  font-family: var(--font-tib);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.5;
+  text-align: center;
+}
+.practice-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.practice-meta b { color: var(--accent); }
+.practice-options {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.practice-option {
+  position: relative;
+  min-width: 84px;
+  padding: 10px 16px 10px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-tib);
+  font-size: 1.18rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.practice-option:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.practice-option:disabled { cursor: default; opacity: 1; }
+.practice-option .opt-key {
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  font-weight: 800;
+}
+.practice-option.correct { border-color: var(--jade); background: var(--jade-soft); color: var(--jade); }
+.practice-option.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.practice-option.muted { opacity: 0.48; }
+html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
+
+.practice-feedback {
+  margin-top: 16px;
+  padding: 13px 16px;
+  border-left: 3px solid var(--jade);
+  border-radius: 10px;
+  background: var(--jade-soft);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+.practice-feedback.no { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.practice-feedback b { display: block; margin-bottom: 4px; }
+.practice-feedback p { margin: 0; }
+.practice-feedback .fineprint { margin-top: 6px; }
+
+.practice-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.practice-controls > span { color: var(--muted); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.practice-rule .answer-body { font-size: 0.84rem; }
+
 /* ================= TOAST ================= */
 
 .toast {
@@ -1300,6 +1450,9 @@ kbd {
   .panel { padding: 18px 16px; border-radius: 18px; }
   .q-actions { width: 100%; margin-left: 0; }
   .q-text { font-size: 0.96rem; }
+  .practice-set-tab { min-width: 0; flex: 1 1 42%; }
+  .practice-dots { grid-template-columns: repeat(8, 1fr); }
+  .practice-option { min-width: 66px; padding: 9px 11px 9px 20px; font-size: 1rem; }
   .flashcard-inner { min-height: 330px; }
   .face { padding: 22px 20px; border-radius: 22px; }
   .card-controls .btn { flex: 1 1 30%; min-width: 0; padding: 11px 8px; font-size: 0.76rem; }
@@ -1341,7 +1494,8 @@ kbd {
 @media print {
   body { background: #fff; color: #000; }
   .topbar, .no-print, .page-head-actions, .exam-top, .exam-nav,
-  .card-controls, .kbd-hint, .toast, .result-banner, .skip-link { display: none !important; }
+  .card-controls, .kbd-hint, .toast, .result-banner, .skip-link,
+  .practice-set-tabs, .practice-controls, .practice-dots { display: none !important; }
   .shell { max-width: none; padding: 0; }
   .view[hidden] { display: none !important; }
   .panel, .review-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }

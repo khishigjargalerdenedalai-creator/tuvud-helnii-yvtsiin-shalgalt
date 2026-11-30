@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Tibetan:wght@400;500;600&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <a class="skip-link" href="#main">Үндсэн агуулга руу шилжих</a>
@@ -33,6 +33,7 @@
         <button type="button" data-view="dashboard" class="active">Самбар</button>
         <button type="button" data-view="list">Асуултууд <span class="tab-count">40</span></button>
         <button type="button" data-view="answers">Хариултууд</button>
+        <button type="button" data-view="practice">Дасгал</button>
         <button type="button" data-view="cards">Флашкарт</button>
         <button type="button" data-view="exam">Шалгалт</button>
         <button type="button" data-view="reference">Тусламж</button>
@@ -56,6 +57,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"/></svg>
               Давталт эхлэх
             </button>
+            <button type="button" class="btn ghost" data-view="practice">Дасгал хийх</button>
             <button type="button" class="btn ghost" data-view="exam">Шалгалт өгөх</button>
             <button type="button" class="btn ghost" data-view="list">Асуулт харах</button>
           </div>
@@ -171,6 +173,51 @@
       </div>
 
       <div id="answerBank" class="answer-bank"></div>
+    </section>
+
+    <!-- ================= ХОЛБООС ЗАЛГАХ ДАСГАЛ ================= -->
+    <section class="view" id="view-practice" hidden>
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Дадлага</span>
+          <h1>Үгийн ард холбоос залгах</h1>
+          <p class="lead">Үгийн эцсийн үсэг (མིང་མཐའ)-д тохирох холбоосыг сонго. Зөв хариултыг сонгосны дараа бүтэн үг, дүрмийн тайлбарыг харна. Үгс «Шинэ үгс» болон шалгалтын үгсээс авсан.</p>
+        </div>
+        <div class="page-head-actions no-print">
+          <button type="button" class="btn soft" id="practiceReset">Дахин эхлэх</button>
+        </div>
+      </div>
+
+      <div id="practiceSets" class="practice-set-tabs" role="tablist" aria-label="Дасгалын төрөл"></div>
+
+      <section class="panel practice-workspace">
+        <div class="practice-top">
+          <div class="practice-progress">
+            <span>Зөв хариулсан <b id="practiceProgressText">0 / 0</b></span>
+            <div class="bar"><i id="practiceProgressBar"></i></div>
+          </div>
+          <span class="pill">Дасгалын явц хадгалагдана</span>
+        </div>
+
+        <div id="practiceDots" class="practice-dots" aria-label="Дасгал руу шилжих"></div>
+        <div id="practiceQuestion"></div>
+        <div id="practiceFeedback" class="practice-feedback" hidden role="status" aria-live="polite"></div>
+
+        <div class="practice-controls">
+          <button type="button" class="btn ghost" id="practicePrev">← Өмнөх</button>
+          <span id="practiceIndex">1 / 1</span>
+          <button type="button" class="btn soft" id="practiceNext">Дараах →</button>
+        </div>
+        <p class="kbd-hint"><kbd>1</kbd>–<kbd>9</kbd> сонгох · <kbd>←</kbd> <kbd>→</kbd> шилжих</p>
+      </section>
+
+      <section class="panel practice-rule">
+        <div class="panel-head">
+          <h2>Дүрмийн санамж</h2>
+          <span class="pill">Лавлагаа</span>
+        </div>
+        <div id="practiceRule" class="answer-body"></div>
+      </section>
     </section>
 
     <!-- ================= ФЛАШКАРТ ================= -->
@@ -346,7 +393,7 @@
         <div class="tips">
           <div><span>01</span><h3>Эхлээд бүтцийг ойлго</h3><p>1–7-р асуултаар үсэг, толгойт, зүүлт, өмнөт/дагавар үсгийн бүтцийг тодорхойл.</p></div>
           <div><span>02</span><h3>Дараа нь холбоос</h3><p>སླར་བསྡུ, ལ་དོན, ཨི་ལྡན зэрэг холбоосын ангилал, утга, залгах дүрмийг хүснэгтээр цээжил.</p></div>
-          <div><span>03</span><h3>Жишээгээр батал</h3><p>Шалгалтын үгс дээр нөхцөл залгаж, дараа нь «Шинэ үгс» файлын үгсээр дадлага хий. Алдаагаа «Дахин» гэж тэмдэглэ.</p></div>
+          <div><span>03</span><h3>Жишээгээр батал</h3><p>«Дасгал» хэсэгт үгийн ард холбоос залгаж, дүрмээ шууд шалгаарай. Алдаагаа засаад дахин оролдож болно.</p></div>
           <div><span>04</span><h3>Цагтай шалгалт</h3><p>60 минутад 40 асуулт гэж тооцвол асуулт бүрт дунджаар 1.5 минут байна.</p></div>
         </div>
       </section>
@@ -368,8 +415,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=9"></script>
-  <script src="answers.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="data.js?v=13"></script>
+  <script src="answers.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
