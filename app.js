@@ -14,6 +14,7 @@
     notes: {},
     exam: null,
     practice: {},
+    practiceChoice: {},
     theme: 'light'
   });
 
@@ -26,6 +27,7 @@
   state.status = state.status || {};
   state.notes = state.notes || {};
   state.practice = state.practice || {};
+  state.practiceChoice = state.practiceChoice || {};
   if (state.exam) state.exam.answers = state.exam.answers || {};
 
   function save() {
@@ -393,6 +395,31 @@
     $('#practiceProgressBar').style.width = `${words.length ? (ok / words.length) * 100 : 0}%`;
   }
 
+  function practiceEndingForParticle(set, particle) {
+    return Object.keys(set.map).find(k => set.map[k].includes(particle)) || '';
+  }
+
+  function practiceQuoteForEnding(set, end) {
+    if (set.root && set.root.quote && set.root.quote[end]) return set.root.quote[end];
+    return set.root && set.root.lines ? set.root.lines[0] : '';
+  }
+
+  function practiceWhyWrong(set, item, chosen, correct) {
+    const chosenEnd = practiceEndingForParticle(set, chosen);
+    const chosenQuote = practiceQuoteForEnding(set, chosenEnd);
+    const correctQuote = practiceQuoteForEnding(set, item.end);
+    const chosenText = chosenEnd
+      ? `Таны сонгосон ${chosen} нь ${chosenEnd}-ийн мингтад хамаарна. Үүнийг རྩ་བ-д «${chosenQuote}» гэж заажээ.`
+      : `Таны сонгосон ${chosen} нь энэ дүрмийн хэлбэр биш байна.`;
+    const rightText = `Харин «${item.w}»-ийн сүүлийн үе ${item.lastSyllable} тул мингта нь ${item.end} (${item.endKind}). རྩ་བ-ны «${correctQuote}» хэсгээс ${correct[0]} авна.`;
+    return `${chosenText} ${rightText}`;
+  }
+
+  function practiceRootHint(set, end, particle) {
+    const quote = practiceQuoteForEnding(set, end);
+    return quote ? `རྩ་བ: «${quote}» — ${particle} нь ${end}-ийн мингтад хамаарна.` : '';
+  }
+
   function renderPracticeQuestion() {
     const box = $('#practiceQuestion');
     if (!box) return;
@@ -407,14 +434,16 @@
     const ok = state.practice[key] === true;
     const tried = state.practice[key] === false;
     const correct = practiceCorrect(set, item.end);
-    const chosen = practiceLast.key === key ? practiceLast.particle : null;
+    const chosen = state.practiceChoice[key] || (practiceLast.key === key ? practiceLast.particle : null);
+    const isWrong = Boolean(chosen) && !correct.includes(chosen);
     const options = practiceOptions(set, item, practicePos);
 
     box.innerHTML = `
       <p class="practice-prompt">${formatText(set.prompt)}</p>
       <div class="practice-word tib">${esc(item.w)}</div>
       <div class="practice-meta">
-        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b></span>
+        <span>Сүүлийн үе: <b class="tib-inline">${esc(item.lastSyllable)}</b></span>
+        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b> · ${formatText(item.endKind)}</span>
         <span class="pill">${esc(item.origin)}</span>
         <span>${esc(item.mn)}</span>
       </div>
@@ -426,23 +455,39 @@
 
     const feedback = $('#practiceFeedback');
     feedback.className = 'practice-feedback';
-    if (ok || chosen) {
-      feedback.hidden = false;
-      feedback.classList.add(chosen && !correct.includes(chosen) ? 'no' : 'ok');
-      const alt = correct.length > 1
-        ? `<p class="fineprint">Өөр хэлбэр: <span class="tib-inline">${esc(practiceJoin(item.w, correct[1], item.end))}</span></p>`
-        : '';
-      feedback.innerHTML = `
-        <b>${chosen && !correct.includes(chosen) ? '✗ Буруу байсан' : '✓ Зөв'}</b>
-        <p>${chosen && !correct.includes(chosen)
-          ? `Таны сонгосон: <span class="tib-inline">${esc(chosen)}</span>. `
-          : ''}Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
-        ${alt}`;
+    const alt = correct.length > 1
+      ? `<p class="fineprint">Өөр хэлбэр: <span class="tib-inline">${esc(practiceJoin(item.w, correct[1], item.end))}</span></p>`
+      : '';
+    const markOptions = () => {
       $$('#practiceQuestion .practice-option').forEach(b => {
         if (correct.includes(b.dataset.particle)) b.classList.add('correct');
         else if (b.dataset.particle === chosen) b.classList.add('wrong');
         else b.classList.add('muted');
       });
+    };
+
+    if (isWrong) {
+      feedback.hidden = false;
+      feedback.classList.add('no');
+      feedback.innerHTML = `
+        <b>✗ Буруу. Яагаад болохгүйг тайлбарлая</b>
+        <p class="practice-why">${formatText(practiceWhyWrong(set, item, chosen, correct))}</p>
+        <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
+        ${alt}
+        <div class="practice-feedback-actions">
+          <button type="button" class="practice-retry" data-practice-retry="1">Дахин оролдоох</button>
+        </div>`;
+      markOptions();
+    } else if (ok || chosen) {
+      feedback.hidden = false;
+      feedback.classList.add('ok');
+      const rootHint = practiceRootHint(set, item.end, correct[0]);
+      feedback.innerHTML = `
+        <b>✓ Зөв</b>
+        <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
+        ${rootHint ? `<p class="fineprint">${formatText(rootHint)}</p>` : ''}
+        ${alt}`;
+      markOptions();
     } else if (tried) {
       feedback.hidden = false;
       feedback.classList.add('no');
@@ -460,8 +505,15 @@
     renderPracticeProgress(set, words);
 
     const rule = $('#practiceRule');
-    if (rule) rule.innerHTML = renderBlocks(set.ruleBlocks) +
-      `<p class="answer-src">Эх сурвалж: ${formatText(set.source)}</p>`;
+    if (rule) {
+      const rootBlocks = set.root ? [
+        { t: 'p', x: 'རྩ་བ (зава) — холбоос залгах дүрмийн шүлэг:' },
+        { t: 'verse', x: set.root.lines },
+        { t: 'note', x: set.root.gloss }
+      ] : [];
+      rule.innerHTML = renderBlocks(rootBlocks) + renderBlocks(set.ruleBlocks) +
+        `<p class="answer-src">Эх сурвалж: ${formatText(set.source)}</p>`;
+    }
   }
 
   function renderPractice() {
@@ -480,8 +532,14 @@
     const correct = practiceCorrect(set, item.end);
     const ok = correct.includes(particle);
 
-    practiceLast = { key, particle };
     state.practice[key] = ok;
+    if (ok) {
+      delete state.practiceChoice[key];
+      practiceLast = { key: null, particle: null };
+    } else {
+      state.practiceChoice[key] = particle;
+      practiceLast = { key, particle };
+    }
     save();
     renderPractice();
     toast(ok ? 'Зөв!' : 'Дахин оролдоорой');
@@ -997,6 +1055,20 @@
       answerPractice(btn.dataset.particle);
     });
 
+    $('#practiceFeedback').addEventListener('click', e => {
+      const btn = e.target.closest('[data-practice-retry]');
+      if (!btn) return;
+      const set = practiceSet(practiceSetId);
+      const words = practiceSetWords(set);
+      const key = practiceKey(set.id, words[practicePos].w);
+      delete state.practice[key];
+      delete state.practiceChoice[key];
+      practiceLast = { key: null, particle: null };
+      save();
+      renderPractice();
+      toast(`${set.title} дасгал дахин эхлэв`);
+    });
+
     $('#practicePrev').addEventListener('click', () => {
       practicePos = Math.max(0, practicePos - 1);
       practiceLast = { key: null, particle: null };
@@ -1015,6 +1087,9 @@
       const prefix = practiceSetId + ':';
       Object.keys(state.practice).forEach(k => {
         if (k.startsWith(prefix)) delete state.practice[k];
+      });
+      Object.keys(state.practiceChoice).forEach(k => {
+        if (k.startsWith(prefix)) delete state.practiceChoice[k];
       });
       practicePos = 0;
       practiceLast = { key: null, particle: null };
