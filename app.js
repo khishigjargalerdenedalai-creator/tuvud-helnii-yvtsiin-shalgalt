@@ -39,6 +39,7 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
   const catOf = q => CAT[q.cat] || CAT.script;
+  const ANSWER = (typeof ANSWERS !== 'undefined') ? ANSWERS : {};
   const fmtDuration = ms => {
     const total = Math.max(0, Math.floor(ms / 1000));
     const h = Math.floor(total / 3600);
@@ -64,6 +65,58 @@
       const tib = /[\u0F00-\u0FFF]/.test(w);
       return `<span class="word ${tib ? 'tib' : ''}">${esc(w)}</span>`;
     }).join('')}</div>`;
+  }
+
+  /* ================= ЛАВЛАГАА ХАРИУЛТ ================= */
+
+  function renderBlocks(blocks) {
+    if (!blocks || !blocks.length) return '';
+    return blocks.map(b => {
+      if (b.t === 'p') return `<p>${formatText(b.x)}</p>`;
+      if (b.t === 'ul') return `<ul>${b.x.map(i => `<li>${formatText(i)}</li>`).join('')}</ul>`;
+      if (b.t === 'ol') return `<ol>${b.x.map(i => `<li>${formatText(i)}</li>`).join('')}</ol>`;
+      if (b.t === 'note') return `<p class="answer-note">${formatText(b.x)}</p>`;
+      if (b.t === 'verse') {
+        return `<div class="answer-verse">${b.x.map(l => `<span>${esc(l)}</span>`).join('')}</div>`;
+      }
+      if (b.t === 'table') {
+        return `<div class="answer-table-wrap"><table class="answer-table">
+          <thead><tr>${b.head.map(h => `<th>${formatText(h)}</th>`).join('')}</tr></thead>
+          <tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${formatText(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>`;
+      }
+      return '';
+    }).join('');
+  }
+
+  function answerBody(id) {
+    const a = ANSWER[id];
+    if (!a || !a.blocks) return '';
+    return renderBlocks(a.blocks) +
+      (a.src ? `<p class="answer-src">Эх сурвалж: ${formatText(a.src)}</p>` : '');
+  }
+
+  function answerHTML(id, open) {
+    if (!ANSWER[id]) return '';
+    return `<details class="q-answer"${open ? ' open' : ''}>
+      <summary>Лавлагаа хариулт</summary>
+      <div class="answer-body">${answerBody(id)}</div>
+    </details>`;
+  }
+
+  function answerText(id) {
+    const a = ANSWER[id];
+    if (!a || !a.blocks) return '';
+    const parts = [];
+    a.blocks.forEach(b => {
+      if (b.t === 'p' || b.t === 'note') parts.push(b.x);
+      else if (b.t === 'ul' || b.t === 'ol' || b.t === 'verse') parts.push(b.x.join(' '));
+      else if (b.t === 'table') {
+        parts.push(b.head.join(' '));
+        b.rows.forEach(r => parts.push(r.join(' ')));
+      }
+    });
+    return parts.join(' ');
   }
 
   /* Текст доторх төвөд хэсгийг том, тод фонтоор ялгана */
@@ -116,7 +169,7 @@
 
   /* ================= ХАРАГДАЦ ================= */
 
-  const VIEWS = ['dashboard', 'list', 'cards', 'exam', 'reference'];
+  const VIEWS = ['dashboard', 'list', 'answers', 'cards', 'exam', 'reference'];
   let currentView = 'dashboard';
 
   function showView(name) {
@@ -131,6 +184,7 @@
 
     if (name === 'dashboard') renderDashboard();
     if (name === 'list') renderList();
+    if (name === 'answers') renderAnswerBank();
     if (name === 'cards') {
       if (!deck.length) buildDeck();
       else renderCard();
@@ -225,7 +279,7 @@
       const st = state.status[q.id] || 'none';
       if (listFilter.status !== 'all' && st !== listFilter.status) return false;
       if (!term) return true;
-      const hay = (q.q + ' ' + (q.words || []).join(' ') + ' ' + catOf(q).label).toLowerCase();
+      const hay = (q.q + ' ' + (q.words || []).join(' ') + ' ' + catOf(q).label + ' ' + answerText(q.id)).toLowerCase();
       return hay.includes(term);
     });
   }
@@ -246,6 +300,7 @@
       </div>
       <p class="q-text">${formatText(q.q)}</p>
       ${wordsHTML(q.words)}
+      ${answerHTML(q.id)}
       <details class="q-notes" ${note.trim() ? 'open' : ''}>
         <summary class="${note.trim() ? 'has-note' : ''}">Миний хариулт</summary>
         <textarea data-note="${q.id}" rows="4" placeholder="Энд өөрийн хариултаа бичээрэй…">${esc(note)}</textarea>
@@ -260,6 +315,23 @@
     $('#emptyState').hidden = items.length !== 0;
     $('#expandAllBtn').textContent = 'Бүгдийг нээх';
     syncFilters();
+  }
+
+  function renderAnswerBank() {
+    const wrap = $('#answerBank');
+    if (!wrap) return;
+    wrap.innerHTML = QUESTIONS.map(q => {
+      const cat = catOf(q);
+      return `<article class="answer-card" id="answer-${q.id}">
+        <div class="q-head">
+          <span class="q-num">${pad(q.id)}</span>
+          <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+        </div>
+        <p class="q-text">${formatText(q.q)}</p>
+        ${wordsHTML(q.words)}
+        <div class="answer-body">${answerBody(q.id)}</div>
+      </article>`;
+    }).join('');
   }
 
   function updateCardStatus(id) {
@@ -403,12 +475,12 @@
         <span class="card-side">Шалгах</span>
       </div>
       <div class="card-back-body">
-        <span class="eyebrow">Өөрийгөө үнэл</span>
-        <h3>Хариулж чадсан уу?</h3>
-        <p>Доорх товчоор өөрийгөө «Мэдсэн» эсвэл «Дахин» гэж тэмдэглээрэй.</p>
+        <span class="eyebrow">Лавлагаа хариулт</span>
+        <div class="card-answer-scroll"><div class="answer-body">${answerBody(q.id)}</div></div>
+        <p class="card-selfcheck">Өөрийн хариулттай тулгаад доорх товчоор үнэлээрэй.</p>
         ${note
-          ? `<div class="back-note">${esc(note)}</div>`
-          : `<div class="back-note empty-note">Хариултын тэмдэглэл байхгүй. <button type="button" class="link-btn" data-open-note="${q.id}">Хариулт бичих →</button></div>`}
+          ? `<details class="card-note"><summary>Миний хариулт</summary><div class="back-note">${esc(note)}</div></details>`
+          : `<button type="button" class="link-btn" data-open-note="${q.id}">Өөрийн хариулт бичих →</button>`}
       </div>
       <div class="back-status">
         ${st === 'known' ? '<span class="pill">✓ Сурсан гэж тэмдэглэсэн</span>' : ''}
@@ -610,6 +682,7 @@
         <p class="q-text">${formatText(q.q)}</p>
         ${wordsHTML(q.words)}
         <div class="review-answer">${answer ? esc(answer).replace(/\n/g, '<br>') : '<em>Хариулаагүй</em>'}</div>
+        ${answerHTML(q.id)}
       </article>`;
     }).join('');
   }
@@ -618,7 +691,7 @@
     const ex = state.exam;
     if (!ex) return;
     const lines = [
-      'Явцын шалгалт №01 — Төвөд хэл зүй /Гусидын үндэс/',
+      'Явцын шалгалт №01 — Төвөд хэл зүй /Гучидын үндэс/',
       'Огноо: ' + new Date().toLocaleString('mn-MN'),
       ''
     ];
@@ -812,6 +885,7 @@
     });
 
     $('#printBtn').addEventListener('click', () => window.print());
+    $('#printAnswers').addEventListener('click', () => window.print());
     $('#exportBtn').addEventListener('click', exportAnswers);
 
     $('#newExamBtn').addEventListener('click', () => {

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Tibetan:wght@400;500;600&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <a class="skip-link" href="#main">Үндсэн агуулга руу шилжих</a>
@@ -32,6 +32,7 @@
       <nav class="tabs" aria-label="Үндсэн цэс">
         <button type="button" data-view="dashboard" class="active">Самбар</button>
         <button type="button" data-view="list">Асуултууд <span class="tab-count">40</span></button>
+        <button type="button" data-view="answers">Хариултууд</button>
         <button type="button" data-view="cards">Флашкарт</button>
         <button type="button" data-view="exam">Шалгалт</button>
         <button type="button" data-view="reference">Тусламж</button>
@@ -48,7 +49,7 @@
       <div class="hero">
         <div class="hero-copy">
           <span class="eyebrow">Өндөр гэгээн Занабазарын нэрэмжит<br>Монголын Бурханы шашны их сургууль</span>
-          <h1>Төвөд хэл зүй <span>Гусидын үндэс · Явцын шалгалт №01</span></h1>
+          <h1>Төвөд хэл зүй <span>Гучидын үндэс · Явцын шалгалт №01</span></h1>
           <p>40 асуултаа сэдэв тус бүрээр давтаж, флашкартаар өөрийгөө шалгаад, цагтай шалгалтын загвараар бэлэн байдлаа хэмжээрэй.</p>
           <div class="hero-actions">
             <button type="button" class="btn primary" id="startReviewBtn">
@@ -124,7 +125,7 @@
         <div>
           <span class="eyebrow">Бүх асуулт</span>
           <h1>Асуултын сан</h1>
-          <p class="lead">Асуулт бүр дээр хариултаа бичиж хадгалаарай. «Сурсан» эсвэл «Дахин» гэж тэмдэглэснээр явц тооцогдоно.</p>
+          <p class="lead">Асуулт бүр дээр өөрийн хариултаа бичиж хадгалаарай. «Лавлагаа хариулт»-ыг нээж тулгаж үзээд, «Сурсан» эсвэл «Дахин» гэж тэмдэглэснээр явц тооцогдоно.</p>
         </div>
         <div class="page-head-actions">
           <button type="button" class="btn soft" id="expandAllBtn">Бүгдийг нээх</button>
@@ -156,6 +157,28 @@
         <h3>Илэрц олдсонгүй</h3>
         <p>Хайлт эсвэл шүүлтээ өөрчилж үзээрэй.</p>
       </div>
+    </section>
+
+    <!-- ================= ХАРИУЛТУУД ================= -->
+    <section class="view" id="view-answers" hidden>
+      <div class="page-head">
+        <div>
+          <span class="eyebrow">Лавлагаа</span>
+          <h1>Хариултын сан</h1>
+          <p class="lead">40 асуултын лавлагаа хариулт. Хичээлийн материалд үндэслэсэн бөгөөд албан ёсны хариу биш — давтлага, бэлтгэлд ашиглана уу.</p>
+        </div>
+        <div class="page-head-actions no-print">
+          <button type="button" class="btn soft" id="printAnswers">Хэвлэх</button>
+          <button type="button" class="btn ghost" data-view="list">Асуулт руу →</button>
+        </div>
+      </div>
+
+      <div class="answer-callout panel">
+        <b>Эх сурвалж:</b> М.Төрмандах, „Төвөд хэл зүй /Гучидын үндэс/“; „Sum cu pa“ хичээлийн слайд; „Төвөд үсгийг VII зууны дунд үед“ тэмдэглэл.
+        Хариултыг хичээлийн багштай тулгаж баталгаажуулахыг зөвлөж байна.
+      </div>
+
+      <div id="answerBank" class="answer-bank"></div>
     </section>
 
     <!-- ================= ФЛАШКАРТ ================= -->
@@ -353,7 +376,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=7"></script>
+  <script src="answers.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
