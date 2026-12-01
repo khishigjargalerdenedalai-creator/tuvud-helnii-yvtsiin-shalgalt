@@ -96,8 +96,7 @@
   function answerBody(id) {
     const a = ANSWER[id];
     if (!a || !a.blocks) return '';
-    return renderBlocks(a.blocks) +
-      (a.src ? `<p class="answer-src">Эх сурвалж: ${formatText(a.src)}</p>` : '');
+    return renderBlocks(a.blocks);
   }
 
   function answerHTML(id, open) {
@@ -511,8 +510,7 @@
         { t: 'verse', x: set.root.lines },
         { t: 'note', x: set.root.gloss }
       ] : [];
-      rule.innerHTML = renderBlocks(rootBlocks) + renderBlocks(set.ruleBlocks) +
-        `<p class="answer-src">Эх сурвалж: ${formatText(set.source)}</p>`;
+      rule.innerHTML = renderBlocks(rootBlocks) + renderBlocks(set.ruleBlocks);
     }
   }
 

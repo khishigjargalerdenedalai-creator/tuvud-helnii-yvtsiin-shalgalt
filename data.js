@@ -471,7 +471,6 @@ const PRACTICE_SETS = [
     title: 'སླར་བསྡུ',
     label: 'Төгсгөлийн холбоос',
     prompt: 'Үгийн ард སླར་བསྡུ-гийн аль холбоос залгах вэ?',
-    source: '„Sum cu pa“ слайд 29–30; „Шинэ үгс.xlsx“',
     root: PRACTICE_ROOTS.sbd,
     pool: ['གོ', 'ངོ', 'དོ', 'ནོ', 'བོ', 'མོ', 'འོ', 'རོ', 'ལོ', 'སོ', 'ཏོ'],
     map: {
@@ -496,7 +495,6 @@ const PRACTICE_SETS = [
     title: 'ལ་དོན',
     label: 'Өгөх оршихын холбоос',
     prompt: 'Үгийн ард ལ་དོན-гийн аль холбоос залгах вэ?',
-    source: '„Sum cu pa“ слайд 33–34; „Шинэ үгс.xlsx“',
     root: PRACTICE_ROOTS.ladon,
     pool: ['སུ', 'ར', 'རུ', 'དུ', 'ཏུ'],
     map: {
@@ -520,7 +518,6 @@ const PRACTICE_SETS = [
     title: 'ཨི་ལྡན',
     label: 'Харьяалахын тийн ялгал',
     prompt: 'Үгийн ард ཨི་ལྡན-гийн аль холбоос залгах вэ?',
-    source: '„Sum cu pa“ слайд 70–73; „Шинэ үгс.xlsx“',
     root: PRACTICE_ROOTS.gen,
     pool: ['གི', 'ཀྱི', 'གྱི', 'འི', 'ཡི'],
     map: {
@@ -545,7 +542,6 @@ const PRACTICE_SETS = [
     title: 'བྱེད་སྒྲ',
     label: 'Үйлдэгчийн тийн ялгал',
     prompt: 'Үгийн ард བྱེད་སྒྲ-ийн аль холбоос залгах вэ?',
-    source: '„Sum cu pa“ слайд 70–73; „Шинэ үгс.xlsx“',
     root: PRACTICE_ROOTS.agen,
     pool: ['གིས', 'ཀྱིས', 'གྱིས', 'འིས', 'ཡིས'],
     map: {
@@ -570,7 +566,6 @@ const PRACTICE_SETS = [
     title: 'རྒྱན་སྡུད',
     label: 'Чимэглэл хураах холбоос',
     prompt: 'Үгийн ард རྒྱན་སྡུད-ийн аль холбоос залгах вэ?',
-    source: '„Sum cu pa“ слайд 88–89; „Шинэ үгс.xlsx“',
     root: PRACTICE_ROOTS.rgyan,
     pool: ['ཀྱང', 'ཡང', 'འང'],
     map: {
