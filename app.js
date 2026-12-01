@@ -378,16 +378,6 @@
     }).join('');
   }
 
-  function renderPracticeDots(set, words) {
-    const grid = $('#practiceDots');
-    if (!grid) return;
-    grid.innerHTML = words.map((word, i) => {
-      const st = state.practice[practiceKey(set.id, word.w)];
-      const cls = `${st === true ? 'ok' : st === false ? 'no' : ''} ${i === practicePos ? 'current' : ''}`;
-      return `<button type="button" class="practice-dot ${cls}" data-practice-index="${i}" aria-label="${i + 1}-р дасгал">${i + 1}</button>`;
-    }).join('');
-  }
-
   function renderPracticeProgress(set, words) {
     const ok = words.filter(w => state.practice[practiceKey(set.id, w.w)] === true).length;
     $('#practiceProgressText').textContent = `${ok} / ${words.length}`;
@@ -500,7 +490,6 @@
     $('#practicePrev').disabled = practicePos === 0;
     $('#practiceNext').disabled = practicePos === words.length - 1;
 
-    renderPracticeDots(set, words);
     renderPracticeProgress(set, words);
 
     const rule = $('#practiceRule');
@@ -1037,14 +1026,6 @@
       practicePos = 0;
       practiceLast = { key: null, particle: null };
       renderPractice();
-    });
-
-    $('#practiceDots').addEventListener('click', e => {
-      const btn = e.target.closest('[data-practice-index]');
-      if (!btn) return;
-      practicePos = Number(btn.dataset.practiceIndex);
-      practiceLast = { key: null, particle: null };
-      renderPracticeQuestion();
     });
 
     $('#practiceQuestion').addEventListener('click', e => {

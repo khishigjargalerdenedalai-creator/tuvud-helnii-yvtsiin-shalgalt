@@ -1260,32 +1260,6 @@ kbd {
 .practice-progress b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .practice-progress .bar { flex: 1; }
 
-.practice-dots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
-  gap: 5px;
-  margin-bottom: 18px;
-}
-.practice-dot {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--paper-2);
-  color: var(--muted);
-  font-size: 0.62rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.practice-dot:hover { border-color: var(--accent); color: var(--accent); }
-.practice-dot.ok { border-color: color-mix(in srgb, var(--jade) 40%, var(--line)); background: var(--jade-soft); color: var(--jade); }
-.practice-dot.no { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-soft); color: var(--gold); }
-.practice-dot.current { border-color: transparent; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-soft); }
-
 .practice-prompt { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; text-align: center; }
 .practice-word {
   margin: 0 0 10px;
@@ -1446,7 +1420,6 @@ html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
   .q-actions { width: 100%; margin-left: 0; }
   .q-text { font-size: 0.96rem; }
   .practice-set-tab { min-width: 0; flex: 1 1 42%; }
-  .practice-dots { grid-template-columns: repeat(8, 1fr); }
   .practice-option { min-width: 66px; padding: 9px 11px 9px 20px; font-size: 1rem; }
   .flashcard-inner { min-height: 330px; }
   .face { padding: 22px 20px; border-radius: 22px; }
@@ -1490,7 +1463,7 @@ html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
   body { background: #fff; color: #000; }
   .topbar, .no-print, .page-head-actions, .exam-top, .exam-nav,
   .card-controls, .kbd-hint, .toast, .result-banner, .skip-link,
-  .practice-set-tabs, .practice-controls, .practice-dots { display: none !important; }
+  .practice-set-tabs, .practice-controls { display: none !important; }
   .shell { max-width: none; padding: 0; }
   .view[hidden] { display: none !important; }
   .panel, .review-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }
