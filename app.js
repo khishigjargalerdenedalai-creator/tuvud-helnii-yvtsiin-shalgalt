@@ -324,11 +324,26 @@
   let practiceSetId = PRACTICE_SETS[0].id;
   let practicePos = 0;
   let practiceLast = { key: null, particle: null };
+  let practiceOrders = {};
 
   const practiceSet = id => PRACTICE_SETS.find(s => s.id === id) || PRACTICE_SETS[0];
   const practiceWord = w => PRACTICE_WORDS.find(x => x.w === w);
   const practiceKey = (setId, word) => `${setId}:${word}`;
-  const practiceSetWords = set => set.words.map(practiceWord).filter(Boolean);
+  const practiceSetWords = set => {
+    if (!practiceOrders[set.id]) {
+      practiceOrders[set.id] = practiceRandomOrder(set.words.map(practiceWord).filter(Boolean));
+    }
+    return practiceOrders[set.id];
+  };
+
+  function practiceRandomOrder(words) {
+    const a = words.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
 
   function practiceShuffle(arr, seed) {
     const a = arr.slice();
@@ -1065,11 +1080,12 @@
       Object.keys(state.practiceChoice).forEach(k => {
         if (k.startsWith(prefix)) delete state.practiceChoice[k];
       });
+      delete practiceOrders[practiceSetId];
       practicePos = 0;
       practiceLast = { key: null, particle: null };
       save();
       renderPractice();
-      toast(`${set.title} дасгал дахин эхлэв`);
+      toast(`${set.title} дасгал шинэ дарааллаар эхлэв`);
     });
 
     /* --- флашкарт --- */
@@ -1156,6 +1172,7 @@
       save();
       listFilter = { q: '', cat: 'all', status: 'all' };
       deckShuffle = false;
+      practiceOrders = {};
       practicePos = 0;
       practiceLast = { key: null, particle: null };
       setShuffleButton();
