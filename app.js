@@ -415,28 +415,19 @@
 
   function practiceWhyWrong(set, item, chosen, correct) {
     const chosenEnd = practiceEndingForParticle(set, chosen);
-    const chosenQuote = practiceQuoteForEnding(set, chosenEnd);
     const correctQuote = practiceQuoteForEnding(set, item.end);
-    const chosenReason = chosenEnd === 'མཐའ་མེད'
-      ? `${chosen} нь минтаагүй үгэнд залгагддаг`
-      : `${chosen} нь ${chosenEnd}-ийн минтаатай үгэнд залгагддаг`;
-    const chosenText = chosenEnd
-      ? `${chosenReason} тул «${item.w}»-д тохирохгүй. རྩ་བ-д «${chosenQuote}» гэж заасан.`
-      : `${chosen} нь энэ дүрмийн хэлбэр биш тул «${item.w}»-д тохирохгүй.`;
-    const correctReason = item.end === 'མཐའ་མེད'
-      ? 'Энэ үгэнд эцсийн минтаа байхгүй'
-      : `Энэ нь ${item.end}-ийн минтаатай үг`;
-    const rightText = `«${item.w}»-ийн сүүлийн үе ${item.lastSyllable}, минтаа нь ${item.end} (${item.endKind}). ${correctReason} учраас ${correct[0]}-г залгана. རྩ་བ-ны «${correctQuote}» хэсэгт үүнийг заасан.`;
-    return `${chosenText} ${rightText}`;
+    const whyNot = chosenEnd
+      ? `${chosen} нь ${chosenEnd === 'མཐའ་མེད' ? 'минтаагүй үгэнд' : `${chosenEnd}-ийн минтаатай үгэнд`} залгагддаг.`
+      : `${chosen} нь энэ хэсгийн холбоос биш.`;
+    const because = item.end === 'མཐའ་མེད' ? 'Минтаагүй' : `Минтаа ${item.end}`;
+    return `${whyNot} ${because} учраас ${correct[0]}-г залгана. རྩ་བ: «${correctQuote}»`;
   }
 
   function practiceRootHint(set, end, particle) {
     const quote = practiceQuoteForEnding(set, end);
     if (!quote) return '';
-    const reason = end === 'མཐའ་མེད'
-      ? 'Эцсийн минтаа байхгүй'
-      : `Минтаа ${end}`;
-    return `${reason} учраас ${particle}-г залгана. རྩ་བ: «${quote}»`;
+    const because = end === 'མཐའ་མེད' ? 'Минтаагүй' : `Минтаа ${end}`;
+    return `${because} учраас ${particle}-г залгана. རྩ་བ: «${quote}»`;
   }
 
   function renderPracticeQuestion() {
@@ -491,7 +482,7 @@
       feedback.innerHTML = `
         <div class="feedback-head">
           <span class="feedback-icon" aria-hidden="true">✗</span>
-          <div><b>Буруу</b><span class="feedback-sub">Яагаад болохгүйг тайлбарлая</span></div>
+          <div><b>Буруу</b><span class="feedback-sub">Шалтгаан</span></div>
         </div>
         <div class="practice-result">
           <span class="practice-result-label">Зөв үр дүн</span>
