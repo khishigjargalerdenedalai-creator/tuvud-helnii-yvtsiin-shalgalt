@@ -409,15 +409,15 @@
     const chosenQuote = practiceQuoteForEnding(set, chosenEnd);
     const correctQuote = practiceQuoteForEnding(set, item.end);
     const chosenText = chosenEnd
-      ? `Таны сонгосон ${chosen} нь ${chosenEnd}-ийн мингтад хамаарна. Үүнийг རྩ་བ-д «${chosenQuote}» гэж заажээ.`
+      ? `Таны сонгосон ${chosen} нь ${chosenEnd}-ийн минтаад хамаарна. Үүнийг རྩ་བ-д «${chosenQuote}» гэж заажээ.`
       : `Таны сонгосон ${chosen} нь энэ дүрмийн хэлбэр биш байна.`;
-    const rightText = `Харин «${item.w}»-ийн сүүлийн үе ${item.lastSyllable} тул мингта нь ${item.end} (${item.endKind}). རྩ་བ-ны «${correctQuote}» хэсгээс ${correct[0]} авна.`;
+    const rightText = `Харин «${item.w}»-ийн сүүлийн үе ${item.lastSyllable} тул минтаа нь ${item.end} (${item.endKind}). རྩ་བ-ны «${correctQuote}» хэсгээс ${correct[0]} авна.`;
     return `${chosenText} ${rightText}`;
   }
 
   function practiceRootHint(set, end, particle) {
     const quote = practiceQuoteForEnding(set, end);
-    return quote ? `རྩ་བ: «${quote}» — ${particle} нь ${end}-ийн мингтад хамаарна.` : '';
+    return quote ? `རྩ་བ: «${quote}» — ${particle} нь ${end}-ийн минтаад хамаарна.` : '';
   }
 
   function renderPracticeQuestion() {
@@ -442,7 +442,8 @@
       <p class="practice-prompt">${formatText(set.prompt)}</p>
       <div class="practice-word tib">${esc(item.w)}</div>
       <div class="practice-meta">
-        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b></span>
+        <span>Минтаа: <b class="tib-inline">${esc(item.end)}</b></span>
+        <span class="practice-translation">${esc(item.mn)}</span>
       </div>
       <div class="practice-options" role="group" aria-label="Холбоос сонгох">
         ${options.map((p, i) => `<button type="button" class="practice-option" data-particle="${esc(p)}" ${ok || chosen ? 'disabled' : ''}>

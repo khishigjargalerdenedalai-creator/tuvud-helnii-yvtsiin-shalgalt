@@ -1270,14 +1270,15 @@ kbd {
 }
 .practice-meta {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 3px;
   color: var(--muted);
   font-size: 0.76rem;
 }
 .practice-meta b { color: var(--accent); }
+.practice-translation { font-size: 0.74rem; opacity: 0.85; }
 .practice-options {
   display: flex;
   justify-content: center;
