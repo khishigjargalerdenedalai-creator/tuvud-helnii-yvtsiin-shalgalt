@@ -368,14 +368,10 @@
   function renderPracticeSetTabs() {
     const wrap = $('#practiceSets');
     if (!wrap) return;
-    wrap.innerHTML = PRACTICE_SETS.map(s => {
-      const words = practiceSetWords(s);
-      const done = words.filter(w => state.practice[practiceKey(s.id, w.w)] === true).length;
-      return `<button type="button" class="practice-set-tab ${s.id === practiceSetId ? 'active' : ''}" data-practice-set="${s.id}">
+    wrap.innerHTML = PRACTICE_SETS.map(s => `<button type="button" class="practice-set-tab ${s.id === practiceSetId ? 'active' : ''}" data-practice-set="${s.id}">
         <span class="tib-inline">${esc(s.title)}</span>
-        <small>${esc(s.label)} · ${done}/${words.length}</small>
-      </button>`;
-    }).join('');
+        <small>${esc(s.label)}</small>
+      </button>`).join('');
   }
 
   function renderPracticeProgress(set, words) {
@@ -433,7 +429,6 @@
       <div class="practice-meta">
         <span>Сүүлийн үе: <b class="tib-inline">${esc(item.lastSyllable)}</b></span>
         <span>Мингта: <b class="tib-inline">${esc(item.end)}</b> · ${formatText(item.endKind)}</span>
-        <span class="pill">${esc(item.origin)}</span>
         <span>${esc(item.mn)}</span>
       </div>
       <div class="practice-options" role="group" aria-label="Холбоос сонгох">
