@@ -195,7 +195,10 @@ function practiceFinalConsonants(syllable) {
 }
 
 function practiceEnding(word) {
-  const cs = practiceFinalConsonants(practiceLastSyllable(word));
+  const syllable = practiceLastSyllable(word);
+  /* Сүүлийн үе эгшгээр төгссөн бол (жишээ нь འདི, དགུ, མགོ) минтаа байхгүй. */
+  if (/[\u0F71-\u0F7D\u0F80]$/.test(syllable)) return 'མཐའ་མེད';
+  const cs = practiceFinalConsonants(syllable);
   if (cs.length <= 1) return 'མཐའ་མེད';
   const last = cs[cs.length - 1];
   const prev = cs[cs.length - 2];

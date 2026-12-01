@@ -460,7 +460,7 @@
 
     box.innerHTML = `
       <p class="practice-prompt">${formatText(view.prompt)}</p>
-      <div class="practice-word tib">${esc(item.w)}</div>
+      <div class="practice-word tib">${esc(item.w + '་')}</div>
       <div class="practice-meta">
         <span>Минтаа: <b class="tib-inline">${esc(item.end)}</b></span>
         <span class="practice-translation">${esc(item.mn)}</span>
