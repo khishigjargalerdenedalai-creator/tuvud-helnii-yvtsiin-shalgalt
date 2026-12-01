@@ -1248,9 +1248,13 @@ kbd {
 
 .practice-workspace {
   margin-bottom: 18px;
+  max-height: 80vh;
   background:
     radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent-soft) 55%, transparent), transparent 62%),
     var(--paper);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .practice-top {
   display: flex;
@@ -1330,6 +1334,10 @@ html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
   box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--jade) 55%, transparent);
   font-size: 0.86rem;
   line-height: 1.65;
+  max-height: calc(80vh - 200px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .practice-feedback.no {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
