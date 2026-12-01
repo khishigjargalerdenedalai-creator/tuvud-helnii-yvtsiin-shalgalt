@@ -328,13 +328,22 @@
 
   const practiceSet = id => PRACTICE_SETS.find(s => s.id === id) || PRACTICE_SETS[0];
   const practiceWord = w => PRACTICE_WORDS.find(x => x.w === w);
-  const practiceKey = (setId, word) => `${setId}:${word}`;
+  const practiceKey = (setId, word, modeId) => `${setId}:${modeId ? modeId + ':' : ''}${word}`;
   const practiceSetWords = set => {
     if (!practiceOrders[set.id]) {
       practiceOrders[set.id] = practiceRandomOrder(set.words.map(practiceWord).filter(Boolean));
     }
     return practiceOrders[set.id];
   };
+  const practiceMode = (set, index) => (set.modes && set.modes.length ? set.modes[index % set.modes.length] : null);
+  const practiceModeId = (set, index) => (practiceMode(set, index) || {}).id;
+  const practiceView = (set, index) => {
+    const mode = practiceMode(set, index);
+    return mode ? Object.assign({}, set, mode) : set;
+  };
+  const practiceRuleBlocks = set => (set.modes && set.modes.length
+    ? set.modes.reduce((acc, mode) => acc.concat(mode.ruleBlocks || []), [])
+    : set.ruleBlocks);
 
   function practiceRandomOrder(words) {
     const a = words.slice();
@@ -390,7 +399,7 @@
   }
 
   function renderPracticeProgress(set, words) {
-    const ok = words.filter(w => state.practice[practiceKey(set.id, w.w)] === true).length;
+    const ok = words.filter((w, i) => state.practice[practiceKey(set.id, w.w, practiceModeId(set, i))] === true).length;
     $('#practiceProgressText').textContent = `${ok} / ${words.length}`;
     $('#practiceProgressBar').style.width = `${words.length ? (ok / words.length) * 100 : 0}%`;
   }
@@ -440,16 +449,17 @@
     if (practicePos >= words.length) practicePos = 0;
 
     const item = words[practicePos];
-    const key = practiceKey(set.id, item.w);
+    const view = practiceView(set, practicePos);
+    const key = practiceKey(set.id, item.w, practiceModeId(set, practicePos));
     const ok = state.practice[key] === true;
     const tried = state.practice[key] === false;
-    const correct = practiceCorrect(set, item.end);
+    const correct = practiceCorrect(view, item.end);
     const chosen = state.practiceChoice[key] || (practiceLast.key === key ? practiceLast.particle : null);
     const isWrong = Boolean(chosen) && !correct.includes(chosen);
-    const options = practiceOptions(set, item, practicePos);
+    const options = practiceOptions(view, item, practicePos);
 
     box.innerHTML = `
-      <p class="practice-prompt">${formatText(set.prompt)}</p>
+      <p class="practice-prompt">${formatText(view.prompt)}</p>
       <div class="practice-word tib">${esc(item.w)}</div>
       <div class="practice-meta">
         <span>Минтаа: <b class="tib-inline">${esc(item.end)}</b></span>
@@ -479,7 +489,7 @@
       feedback.classList.add('no');
       feedback.innerHTML = `
         <b>✗ Буруу. Яагаад болохгүйг тайлбарлая</b>
-        <p class="practice-why">${formatText(practiceWhyWrong(set, item, chosen, correct))}</p>
+        <p class="practice-why">${formatText(practiceWhyWrong(view, item, chosen, correct))}</p>
         <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
         ${alt}
         <div class="practice-feedback-actions">
@@ -489,7 +499,7 @@
     } else if (ok || chosen) {
       feedback.hidden = false;
       feedback.classList.add('ok');
-      const rootHint = practiceRootHint(set, item.end, correct[0]);
+      const rootHint = practiceRootHint(view, item.end, correct[0]);
       feedback.innerHTML = `
         <b>✓ Зөв</b>
         <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
@@ -518,7 +528,7 @@
         { t: 'verse', x: set.root.lines },
         { t: 'note', x: set.root.gloss }
       ] : [];
-      rule.innerHTML = renderBlocks(rootBlocks) + renderBlocks(set.ruleBlocks);
+      rule.innerHTML = renderBlocks(rootBlocks) + renderBlocks(practiceRuleBlocks(set));
     }
   }
 
@@ -534,8 +544,9 @@
     const words = practiceSetWords(set);
     const item = words[practicePos];
     if (!item) return;
-    const key = practiceKey(set.id, item.w);
-    const correct = practiceCorrect(set, item.end);
+    const view = practiceView(set, practicePos);
+    const key = practiceKey(set.id, item.w, practiceModeId(set, practicePos));
+    const correct = practiceCorrect(view, item.end);
     const ok = correct.includes(particle);
 
     state.practice[key] = ok;
@@ -1058,7 +1069,7 @@
       if (!btn) return;
       const set = practiceSet(practiceSetId);
       const words = practiceSetWords(set);
-      const key = practiceKey(set.id, words[practicePos].w);
+      const key = practiceKey(set.id, words[practicePos].w, practiceModeId(set, practicePos));
       delete state.practice[key];
       delete state.practiceChoice[key];
       practiceLast = { key: null, particle: null };
