@@ -196,6 +196,7 @@
     if (name === 'exam') renderExam();
     if (name === 'reference') renderReference();
 
+    syncPracticeScroll();
     try { history.replaceState(null, '', '#' + name); } catch (e) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -325,6 +326,27 @@
   let practicePos = 0;
   let practiceLast = { key: null, particle: null };
   let practiceOrders = {};
+  let practiceScrollLocked = false;
+
+  function jumpScroll(top) {
+    const html = document.documentElement;
+    const previous = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo({ top, behavior: 'auto' });
+    html.style.scrollBehavior = previous;
+  }
+
+  function syncPracticeScroll() {
+    const panel = $('#practiceRulePanel');
+    const open = Boolean(panel && panel.open);
+    const btn = $('#practiceRuleToggle');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    const lock = currentView === 'practice' && Boolean(panel) && !open;
+    if (lock && window.scrollY > 0) jumpScroll(0);
+    practiceScrollLocked = lock;
+    document.documentElement.classList.toggle('practice-scroll-lock', lock);
+    document.body.classList.toggle('practice-scroll-lock', lock);
+  }
 
   const practiceSet = id => PRACTICE_SETS.find(s => s.id === id) || PRACTICE_SETS[0];
   const practiceWord = w => PRACTICE_WORDS.find(x => x.w === w);
@@ -1059,6 +1081,19 @@
     });
 
     /* --- холбоос залгах дасгал --- */
+    const blockPracticeScroll = e => {
+      if (practiceScrollLocked) e.preventDefault();
+    };
+    window.addEventListener('wheel', blockPracticeScroll, { passive: false });
+    window.addEventListener('touchmove', blockPracticeScroll, { passive: false });
+    $('#practiceRulePanel').addEventListener('toggle', syncPracticeScroll);
+    $('#practiceRuleToggle').addEventListener('click', () => {
+      const panel = $('#practiceRulePanel');
+      panel.open = !panel.open;
+      syncPracticeScroll();
+      if (panel.open) jumpScroll(panel.getBoundingClientRect().top + window.scrollY - 12);
+    });
+
     $('#practiceSets').addEventListener('click', e => {
       const btn = e.target.closest('[data-practice-set]');
       if (!btn || btn.dataset.practiceSet === practiceSetId) return;
