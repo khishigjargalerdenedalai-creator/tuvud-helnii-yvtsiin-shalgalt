@@ -484,13 +484,21 @@
       });
     };
 
+    const result = practiceJoin(item.w, correct[0], item.end);
     if (isWrong) {
       feedback.hidden = false;
       feedback.classList.add('no');
       feedback.innerHTML = `
-        <b>✗ Буруу. Яагаад болохгүйг тайлбарлая</b>
+        <div class="feedback-head">
+          <span class="feedback-icon" aria-hidden="true">✗</span>
+          <div><b>Буруу</b><span class="feedback-sub">Яагаад болохгүйг тайлбарлая</span></div>
+        </div>
+        <div class="practice-result">
+          <span class="practice-result-label">Зөв үр дүн</span>
+          <span class="practice-result-word tib">${esc(result)}</span>
+          <span class="practice-result-particle">Залгах холбоос: <b class="tib-inline">${esc(correct[0])}</b></span>
+        </div>
         <p class="practice-why">${formatText(practiceWhyWrong(view, item, chosen, correct))}</p>
-        <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
         ${alt}
         <div class="practice-feedback-actions">
           <button type="button" class="practice-retry" data-practice-retry="1">Дахин оролдоох</button>
@@ -501,15 +509,26 @@
       feedback.classList.add('ok');
       const rootHint = practiceRootHint(view, item.end, correct[0]);
       feedback.innerHTML = `
-        <b>✓ Зөв</b>
-        <p>Зөв холбоос: <span class="tib-inline">${esc(correct[0])}</span>. Үр дүн: <span class="tib-inline">${esc(practiceJoin(item.w, correct[0], item.end))}</span>.</p>
+        <div class="feedback-head">
+          <span class="feedback-icon" aria-hidden="true">✓</span>
+          <div><b>Зөв</b><span class="feedback-sub">Холбоос зөв залгагдлаа</span></div>
+        </div>
+        <div class="practice-result">
+          <span class="practice-result-label">Үр дүн</span>
+          <span class="practice-result-word tib">${esc(result)}</span>
+          <span class="practice-result-particle">Залгасан холбоос: <b class="tib-inline">${esc(correct[0])}</b></span>
+        </div>
         ${rootHint ? `<p class="fineprint">${formatText(rootHint)}</p>` : ''}
         ${alt}`;
       markOptions();
     } else if (tried) {
       feedback.hidden = false;
       feedback.classList.add('no');
-      feedback.innerHTML = '<b>Өмнө нь буруу байсан — дахин оролдоорой.</b>';
+      feedback.innerHTML = `
+        <div class="feedback-head">
+          <span class="feedback-icon" aria-hidden="true">✗</span>
+          <div><b>Өмнө нь буруу байсан</b><span class="feedback-sub">Дахин оролдоорой</span></div>
+        </div>`;
     } else {
       feedback.hidden = true;
       feedback.innerHTML = '';

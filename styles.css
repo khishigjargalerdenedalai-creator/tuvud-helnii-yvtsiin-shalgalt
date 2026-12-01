@@ -1246,7 +1246,12 @@ kbd {
 .practice-set-tab small { color: var(--muted); font-size: 0.66rem; font-weight: 700; }
 .practice-set-tab.active small { color: color-mix(in srgb, var(--accent-ink) 78%, transparent); }
 
-.practice-workspace { margin-bottom: 18px; }
+.practice-workspace {
+  margin-bottom: 18px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent-soft) 55%, transparent), transparent 62%),
+    var(--paper);
+}
 .practice-top {
   display: flex;
   align-items: center;
@@ -1317,18 +1322,69 @@ kbd {
 html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
 
 .practice-feedback {
-  margin-top: 16px;
-  padding: 13px 16px;
-  border-left: 3px solid var(--jade);
-  border-radius: 10px;
-  background: var(--jade-soft);
-  font-size: 0.84rem;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--jade) 35%, var(--line));
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jade-soft) 75%, transparent), var(--paper-2));
+  box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--jade) 55%, transparent);
+  font-size: 0.86rem;
   line-height: 1.65;
 }
-.practice-feedback.no { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-.practice-feedback b { display: block; margin-bottom: 4px; }
+.practice-feedback.no {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 9%, transparent), var(--paper-2));
+  box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--danger) 50%, transparent);
+}
+.feedback-head { display: flex; align-items: center; gap: 10px; }
+.feedback-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--jade);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+.practice-feedback.no .feedback-icon { background: var(--danger); }
+.feedback-head b { display: block; color: var(--jade); font-size: 0.9rem; }
+.practice-feedback.no .feedback-head b { color: var(--danger); }
+.feedback-sub { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+.practice-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 13px 0 4px;
+  padding: 14px 16px 12px;
+  border: 1px dashed color-mix(in srgb, var(--jade) 38%, var(--line));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  text-align: center;
+}
+.practice-feedback.no .practice-result { border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.practice-result-label {
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.practice-result-word {
+  font-family: var(--font-tib);
+  font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+  line-height: 1.25;
+  color: var(--ink);
+}
+.practice-result-particle { color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+.practice-result-particle b { color: var(--jade); font-size: 0.95rem; }
+.practice-feedback.no .practice-result-particle b { color: var(--jade); }
+.practice-why { margin-top: 10px !important; color: var(--ink); font-size: 0.82rem; }
 .practice-feedback p { margin: 0; }
-.practice-feedback .fineprint { margin-top: 6px; }
+.practice-feedback .fineprint { margin-top: 8px; }
 .practice-feedback-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
 .practice-feedback-actions .practice-retry {
   border: 1px solid var(--line-strong);
