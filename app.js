@@ -408,16 +408,26 @@
     const chosenEnd = practiceEndingForParticle(set, chosen);
     const chosenQuote = practiceQuoteForEnding(set, chosenEnd);
     const correctQuote = practiceQuoteForEnding(set, item.end);
+    const chosenReason = chosenEnd === 'མཐའ་མེད'
+      ? `${chosen} нь минтаагүй үгэнд залгагддаг`
+      : `${chosen} нь ${chosenEnd}-ийн минтаатай үгэнд залгагддаг`;
     const chosenText = chosenEnd
-      ? `Таны сонгосон ${chosen} нь ${chosenEnd}-ийн минтаад хамаарна. Үүнийг རྩ་བ-д «${chosenQuote}» гэж заажээ.`
-      : `Таны сонгосон ${chosen} нь энэ дүрмийн хэлбэр биш байна.`;
-    const rightText = `Харин «${item.w}»-ийн сүүлийн үе ${item.lastSyllable} тул минтаа нь ${item.end} (${item.endKind}). རྩ་བ-ны «${correctQuote}» хэсгээс ${correct[0]} авна.`;
+      ? `${chosenReason} тул «${item.w}»-д тохирохгүй. རྩ་བ-д «${chosenQuote}» гэж заасан.`
+      : `${chosen} нь энэ дүрмийн хэлбэр биш тул «${item.w}»-д тохирохгүй.`;
+    const correctReason = item.end === 'མཐའ་མེད'
+      ? 'Энэ үгэнд эцсийн минтаа байхгүй'
+      : `Энэ нь ${item.end}-ийн минтаатай үг`;
+    const rightText = `«${item.w}»-ийн сүүлийн үе ${item.lastSyllable}, минтаа нь ${item.end} (${item.endKind}). ${correctReason} учраас ${correct[0]}-г залгана. རྩ་བ-ны «${correctQuote}» хэсэгт үүнийг заасан.`;
     return `${chosenText} ${rightText}`;
   }
 
   function practiceRootHint(set, end, particle) {
     const quote = practiceQuoteForEnding(set, end);
-    return quote ? `རྩ་བ: «${quote}» — ${particle} нь ${end}-ийн минтаад хамаарна.` : '';
+    if (!quote) return '';
+    const reason = end === 'མཐའ་མེད'
+      ? 'Эцсийн минтаа байхгүй'
+      : `Минтаа ${end}`;
+    return `${reason} учраас ${particle}-г залгана. རྩ་བ: «${quote}»`;
   }
 
   function renderPracticeQuestion() {
