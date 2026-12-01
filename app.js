@@ -442,9 +442,7 @@
       <p class="practice-prompt">${formatText(set.prompt)}</p>
       <div class="practice-word tib">${esc(item.w)}</div>
       <div class="practice-meta">
-        <span>Сүүлийн үе: <b class="tib-inline">${esc(item.lastSyllable)}</b></span>
-        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b> · ${formatText(item.endKind)}</span>
-        <span>${esc(item.mn)}</span>
+        <span>Мингта: <b class="tib-inline">${esc(item.end)}</b></span>
       </div>
       <div class="practice-options" role="group" aria-label="Холбоос сонгох">
         ${options.map((p, i) => `<button type="button" class="practice-option" data-particle="${esc(p)}" ${ok || chosen ? 'disabled' : ''}>
