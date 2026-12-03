@@ -381,9 +381,12 @@
   }
 
   function practiceJoin(word, particle, end) {
-    if (end === 'འ' && ['འི', 'འིས', 'འང', 'ར', 'ས'].includes(particle)) {
+    /* 3-р тийн ялгалд འིས -> ས, ཡིས -> ས болж хураагдана. */
+    if (end === 'འ' && particle === 'འིས') return word.slice(0, -1) + 'ས';
+    if (end === 'འ' && ['འི', 'འང', 'ར', 'ས'].includes(particle)) {
       return word.slice(0, -1) + particle;
     }
+    if (end === 'མཐའ་མེད' && particle === 'ཡིས') return word + 'ས';
     if (end === 'མཐའ་མེད' && (/^འ/.test(particle) || particle === 'ར' || particle === 'ས')) {
       return word + particle;
     }
@@ -606,8 +609,11 @@
 
     const feedback = $('#practiceFeedback');
     feedback.className = 'practice-feedback';
-    const alt = correct.length > 1
-      ? `<p class="fineprint">Өөр хэлбэр: <span class="tib-inline">${esc(practiceJoin(item.w, correct[1], item.end))}</span></p>`
+    const altWord = correct.length > 1
+      ? practiceJoin(item.w, correct[1], item.end)
+      : (item.end === 'མཐའ་མེད' && correct[0] === 'ཡིས' ? `${item.w}་ཡིས` : '');
+    const alt = altWord
+      ? `<p class="fineprint">Өөр хэлбэр: <span class="tib-inline">${esc(altWord)}</span></p>`
       : '';
     const markOptions = () => {
       $$('#practiceQuestion .practice-option').forEach(b => {
