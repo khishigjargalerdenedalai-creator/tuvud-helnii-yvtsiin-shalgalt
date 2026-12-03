@@ -643,8 +643,120 @@
     return String(text).replace(/[།༎་༌\s]+/g, '');
   }
 
-  function zavaVerseHTML(set) {
-    return `<div class="zava-verse">${set.root.lines.map(line => `<div class="tib-inline">${esc(line)}</div>`).join('')}</div>`;
+  function zavaUnits(set) {
+    let pos = 0;
+    const units = [];
+    set.root.lines.forEach((line, li) => {
+      const parts = line.replace(/[།༎]/g, '').trim().split(/[་༌\s]+/).filter(Boolean);
+      parts.forEach((part, pi) => {
+        const norm = normalizeZava(part);
+        if (!norm) return;
+        units.push({ text: part, norm, line: li, index: pi, start: pos, end: pos + norm.length });
+        pos += norm.length;
+      });
+    });
+    return units;
+  }
+
+  function zavaVerseHTML(set, badUnits) {
+    return `<div class="zava-verse">${set.root.lines.map((line, li) => {
+      const tail = (line.match(/[།\s]+$/) || [''])[0];
+      const parts = line.replace(/[།༎]/g, '').trim().split(/[་༌\s]+/).filter(Boolean);
+      const body = parts.map((part, pi) => {
+        const bad = badUnits && badUnits.has(`${li}:${pi}`);
+        return `<span class="zava-unit${bad ? ' bad' : ''}">${esc(part)}</span>`;
+      }).join('་');
+      return `<div>${body}${tail ? esc(tail) : ''}</div>`;
+    }).join('')}</div>`;
+  }
+
+  function zavaDiff(expected, actual) {
+    const n = expected.length;
+    const m = actual.length;
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        dp[i][j] = expected[i] === actual[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const ops = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (expected[i] === actual[j]) {
+        ops.push({ type: 'same', a: i, ch: expected[i] });
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: 'missing', a: i, ch: expected[i] });
+        i++;
+      } else {
+        ops.push({ type: 'extra', b: j, ch: actual[j] });
+        j++;
+      }
+    }
+    while (i < n) {
+      ops.push({ type: 'missing', a: i, ch: expected[i] });
+      i++;
+    }
+    while (j < m) {
+      ops.push({ type: 'extra', b: j, ch: actual[j] });
+      j++;
+    }
+    return ops;
+  }
+
+  function zavaDiffBlocks(expected, actual) {
+    const ops = zavaDiff(expected, actual);
+    const blocks = [];
+    const map = new Array(expected.length + 1);
+    let actualPos = 0;
+    let i = 0;
+    let cursor = 0;
+    while (i < ops.length) {
+      const op = ops[i];
+      if (op.type === 'same') {
+        map[op.a] = actualPos;
+        actualPos++;
+        cursor = op.a + 1;
+        i++;
+        continue;
+      }
+      if (op.type === 'missing') map[op.a] = actualPos;
+      else actualPos++;
+      i++;
+    }
+    map[expected.length] = actualPos;
+
+    i = 0;
+    cursor = 0;
+    while (i < ops.length) {
+      if (ops[i].type === 'same') {
+        cursor = ops[i].a + 1;
+        i++;
+        continue;
+      }
+      const block = { expected: '', actual: '', start: null, end: null };
+      while (i < ops.length && ops[i].type !== 'same') {
+        const op = ops[i];
+        if (op.type === 'missing') {
+          if (block.start === null) block.start = op.a;
+          block.expected += op.ch;
+          block.end = op.a + 1;
+        } else {
+          block.actual += op.ch;
+        }
+        i++;
+      }
+      if (block.start === null) {
+        block.start = cursor;
+        block.end = cursor;
+      }
+      blocks.push(block);
+    }
+    return { blocks, map };
   }
 
   function renderZavaPractice() {
@@ -682,15 +794,52 @@
       result.innerHTML = '<b>Эхлээд завагаа бичнэ үү.</b>';
       return;
     }
-    const ok = typed === normalizeZava(set.root.lines.join(''));
+    const units = zavaUnits(set);
+    const expected = units.map(u => u.norm).join('');
+    const ok = typed === expected;
     playFeedbackSound(ok);
     if (ok) {
       result.className = 'zava-result ok';
       result.innerHTML = `<b>✓ Зөв!</b><p>Заваг алдаагүй бичлээ.</p>${zavaVerseHTML(set)}`;
-    } else {
-      result.className = 'zava-result no';
-      result.innerHTML = '<b>✗ Дахин оролдоорой</b><p>Бичсэн зава зөрүүтэй байна. «Харуулах» товчоор харьцуулж болно.</p>';
+      return;
     }
+
+    const badUnits = new Set();
+    const messages = [];
+    const { blocks, map } = zavaDiffBlocks(expected, typed);
+    blocks.forEach(block => {
+      const touched = units.filter(u => u.start < block.end && u.end > block.start);
+      let where = touched.length
+        ? `${touched[0].line + 1}-р мөр, ${touched[0].index + 1}-р үе`
+        : (block.expected ? 'Төгсгөл' : '');
+      touched.forEach(u => badUnits.add(`${u.line}:${u.index}`));
+      const unitText = touched.length ? touched.map(u => u.text).join('་') : block.expected;
+      const actualText = touched.length
+        ? typed.slice(map[touched[0].start] ?? 0, map[touched[touched.length - 1].end] ?? typed.length)
+        : block.actual;
+      if (block.expected && block.actual) {
+        messages.push(`${where}: «${unitText}» үе дээр «${actualText || block.actual}» гэж бичсэн; «${unitText || block.expected}» байх ёстой.`);
+      } else if (block.expected && actualText && actualText !== unitText) {
+        messages.push(`${where}: «${unitText}» үе дээр «${actualText}» гэж бичсэн; «${unitText}» байх ёстой.`);
+      } else if (block.expected) {
+        messages.push(`${where}: «${unitText || block.expected}» дутуу байна.`);
+      } else {
+        messages.push(`«${block.actual}» илүү байна.`);
+      }
+    });
+
+    const unique = [...new Set(messages)];
+    const shown = unique.slice(0, 6);
+    const more = unique.length > shown.length
+      ? `<p class="fineprint">Мөн ${unique.length - shown.length} алдаа байна.</p>`
+      : '';
+    result.className = 'zava-result no';
+    result.innerHTML = `
+      <b>✗ ${unique.length} алдаа байна</b>
+      <ul class="zava-diff-list">${shown.map(x => `<li>${formatText(x)}</li>`).join('')}</ul>
+      ${more}
+      <p>Зөв зава (алдаатай хэсгийг улаанаар тэмдэглэв):</p>
+      ${zavaVerseHTML(set, badUnits)}`;
   }
 
   function revealZava() {

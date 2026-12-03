@@ -1516,7 +1516,18 @@ html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
 .zava-result.no b { color: var(--danger); }
 .zava-result b { display: block; margin-bottom: 4px; }
 .zava-result p { margin: 0 0 6px; }
+.zava-diff-list { margin: 6px 0 10px; padding-left: 20px; }
+.zava-diff-list li { margin-bottom: 4px; }
+.zava-diff-list li::marker { color: var(--danger); }
 .zava-verse { margin-top: 8px; font-family: var(--font-tib); font-size: 1.2rem; line-height: 2; text-align: center; }
+.zava-unit.bad {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+  text-decoration: underline wavy color-mix(in srgb, var(--danger) 60%, transparent);
+  text-underline-offset: 4px;
+}
 
 /* ================= TOAST ================= */
 
