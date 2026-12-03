@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Tibetan:wght@400;500;600&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
   <a class="skip-link" href="#main">Үндсэн агуулга руу шилжих</a>
@@ -31,7 +31,7 @@
 
       <nav class="tabs" aria-label="Үндсэн цэс">
         <button type="button" data-view="dashboard" class="active">Самбар</button>
-        <button type="button" data-view="list">Асуултууд <span class="tab-count">40</span></button>
+        <button type="button" data-view="list">Асуултууд</button>
         <button type="button" data-view="answers">Хариултууд</button>
         <button type="button" data-view="practice">Дасгал</button>
         <button type="button" data-view="cards">Флашкарт</button>
@@ -39,6 +39,7 @@
         <button type="button" data-view="reference">Тусламж</button>
       </nav>
 
+      <button type="button" class="icon-btn" id="soundToggle" aria-label="Дуу унтраах"></button>
       <button type="button" class="icon-btn theme-btn" id="themeToggle" aria-label="Харанхуй горим"></button>
     </div>
   </header>
@@ -184,6 +185,7 @@
         <div class="practice-mode-tabs" id="practiceModeTabs" role="tablist" aria-label="Дасгалын хэсэг">
           <button type="button" class="practice-mode-tab active" data-practice-mode="holboos" role="tab" aria-selected="true">Холбоос</button>
           <button type="button" class="practice-mode-tab" data-practice-mode="ug" role="tab" aria-selected="false">Үг</button>
+          <button type="button" class="practice-mode-tab" data-practice-mode="zava" role="tab" aria-selected="false">Зава</button>
         </div>
         <div id="practiceSets" class="practice-set-tabs" role="group" aria-label="Дасгалын төрөл"></div>
       </section>
@@ -405,8 +407,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=46"></script>
-  <script src="answers.js?v=46"></script>
-  <script src="app.js?v=46"></script>
+  <script src="data.js?v=50"></script>
+  <script src="answers.js?v=50"></script>
+  <script src="app.js?v=50"></script>
 </body>
 </html>

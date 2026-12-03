@@ -15,7 +15,8 @@
     exam: null,
     practice: {},
     practiceChoice: {},
-    theme: 'light'
+    theme: 'light',
+    sound: true
   });
 
   let state;
@@ -149,6 +150,8 @@
   const ICONS = {
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    soundOn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>',
+    soundOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',
     copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
   };
 
@@ -166,6 +169,59 @@
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     save();
     applyTheme();
+  }
+
+  /* ================= ДУУ ================= */
+
+  let audioCtx = null;
+
+  function soundEnabled() {
+    return state.sound !== false;
+  }
+
+  function applySound() {
+    const btn = $('#soundToggle');
+    if (!btn) return;
+    const on = soundEnabled();
+    btn.innerHTML = on ? ICONS.soundOn : ICONS.soundOff;
+    btn.setAttribute('aria-label', on ? 'Дуу унтраах' : 'Дуу асаах');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('muted', !on);
+  }
+
+  function playFeedbackSound(ok) {
+    if (!soundEnabled()) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const t0 = audioCtx.currentTime;
+      const notes = ok
+        ? [[660, 0], [880, 0.085]]
+        : [[220, 0], [165, 0.09]];
+      notes.forEach(([freq, offset]) => {
+        const start = t0 + offset;
+        const dur = ok ? 0.13 : 0.18;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = ok ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(ok ? 0.08 : 0.06, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      });
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    state.sound = !soundEnabled();
+    save();
+    applySound();
+    if (state.sound) playFeedbackSound(true);
   }
 
   /* ================= ХАРАГДАЦ ================= */
@@ -326,6 +382,7 @@
   let practicePos = 0;
   let practiceLast = { key: null, particle: null };
   let practiceOrders = {};
+  let zavaRootId = PRACTICE_SETS[0].id;
 
   const PRACTICE_WORD_SET = {
     id: 'ug',
@@ -335,6 +392,7 @@
     words: []
   };
   const practiceIsWord = () => practiceSection === 'ug';
+  const practiceIsZava = () => practiceSection === 'zava';
   const practiceSet = id => PRACTICE_SETS.find(s => s.id === id) || PRACTICE_SETS[0];
   const activePracticeSet = () => practiceIsWord() ? PRACTICE_WORD_SET : practiceSet(practiceSetId);
   const practiceWord = w => PRACTICE_WORDS.find(x => x.w === w);
@@ -425,7 +483,10 @@
     const title = $('#practiceTitle');
     const lead = $('#practiceLead');
     if (title && lead) {
-      if (practiceIsWord()) {
+      if (practiceIsZava()) {
+        title.textContent = 'Зава цээжээр бичих';
+        lead.textContent = 'Завагийн мөрүүдийг санаж бичээд шалгаарай.';
+      } else if (practiceIsWord()) {
         title.textContent = 'Үгийн утга';
         lead.textContent = 'Төвөд үгийг уншаад монгол утгыг нь сонго. Хариулсны дараа зөв утга харагдана.';
       } else {
@@ -444,6 +505,14 @@
           <small>Үгийн утга</small>
           <span class="practice-set-choose">Сонгож эхлэх →</span>
         </button>`;
+      return;
+    }
+    if (practiceIsZava()) {
+      wrap.innerHTML = PRACTICE_SETS.filter(s => s.root).map(s => `<button type="button" class="practice-set-tab" data-practice-zava="${s.id}">
+          <span class="tib-inline">${esc(s.title)}</span>
+          <small>${esc(s.label)}</small>
+          <span class="practice-set-choose">Бичиж эхлэх →</span>
+        </button>`).join('');
       return;
     }
     wrap.innerHTML = PRACTICE_SETS.map(s => `<button type="button" class="practice-set-tab ${s.id === practiceSetId && practiceStarted ? 'active' : ''}" data-practice-set="${s.id}">
@@ -570,6 +639,68 @@
     updatePracticeNav(set, words);
   }
 
+  function normalizeZava(text) {
+    return String(text).replace(/[།༎་༌\s]+/g, '');
+  }
+
+  function zavaVerseHTML(set) {
+    return `<div class="zava-verse">${set.root.lines.map(line => `<div class="tib-inline">${esc(line)}</div>`).join('')}</div>`;
+  }
+
+  function renderZavaPractice() {
+    const set = practiceSet(zavaRootId);
+    const box = $('#practiceQuestion');
+    if (!box || !set.root) return;
+    const feedback = $('#practiceFeedback');
+    feedback.hidden = true;
+    feedback.innerHTML = '';
+    box.innerHTML = `
+      <div class="zava-practice">
+        <p class="practice-prompt">Доорх заваг цээжээр бич.</p>
+        <div class="zava-head">
+          <span class="tib-inline zava-title">${esc(set.title)}</span>
+          <small>${esc(set.label)}</small>
+        </div>
+        <p class="zava-clue">${formatText(set.root.gloss || '')}</p>
+        <textarea id="zavaInput" class="zava-input" rows="7" spellcheck="false" placeholder="Завагийн мөрүүдийг энд бич…"></textarea>
+        <div class="zava-actions">
+          <button type="button" class="btn primary" id="zavaCheck">Шалгах</button>
+          <button type="button" class="btn ghost" id="zavaReveal">Харуулах</button>
+        </div>
+        <div id="zavaResult" class="zava-result" role="status" aria-live="polite"></div>
+      </div>`;
+  }
+
+  function checkZava() {
+    const set = practiceSet(zavaRootId);
+    const input = $('#zavaInput');
+    const result = $('#zavaResult');
+    if (!input || !result || !set.root) return;
+    const typed = normalizeZava(input.value);
+    if (!typed) {
+      result.className = 'zava-result no';
+      result.innerHTML = '<b>Эхлээд завагаа бичнэ үү.</b>';
+      return;
+    }
+    const ok = typed === normalizeZava(set.root.lines.join(''));
+    playFeedbackSound(ok);
+    if (ok) {
+      result.className = 'zava-result ok';
+      result.innerHTML = `<b>✓ Зөв!</b><p>Заваг алдаагүй бичлээ.</p>${zavaVerseHTML(set)}`;
+    } else {
+      result.className = 'zava-result no';
+      result.innerHTML = '<b>✗ Дахин оролдоорой</b><p>Бичсэн зава зөрүүтэй байна. «Харуулах» товчоор харьцуулж болно.</p>';
+    }
+  }
+
+  function revealZava() {
+    const set = practiceSet(zavaRootId);
+    const result = $('#zavaResult');
+    if (!result || !set.root) return;
+    result.className = 'zava-result';
+    result.innerHTML = `<b>Зава:</b>${zavaVerseHTML(set)}`;
+  }
+
   function renderPracticeQuestion() {
     const box = $('#practiceQuestion');
     if (!box) return;
@@ -687,15 +818,22 @@
   }
 
   function renderPractice() {
-    const set = activePracticeSet();
-    if (practicePos >= practiceSetWords(set).length) practicePos = 0;
+    const zava = practiceIsZava();
+    if (!zava) {
+      const set = activePracticeSet();
+      if (practicePos >= practiceSetWords(set).length) practicePos = 0;
+    }
     $('#practicePicker').hidden = practiceStarted;
     $('#practiceWorkspace').hidden = !practiceStarted;
+    $('#practiceWorkspace').classList.toggle('zava-mode', zava);
     $('#practiceHeaderActions').hidden = !practiceStarted;
-    $('#practiceRulePanel').hidden = !practiceStarted || practiceIsWord();
+    $('#practiceRulePanel').hidden = !practiceStarted || practiceIsWord() || zava;
     renderPracticeModeTabs();
     renderPracticeSetTabs();
-    if (practiceStarted) renderPracticeQuestion();
+    if (practiceStarted) {
+      if (zava) renderZavaPractice();
+      else renderPracticeQuestion();
+    }
   }
 
   function answerPractice(value) {
@@ -723,6 +861,7 @@
     }
     save();
     renderPractice();
+    playFeedbackSound(ok);
     toast(ok ? 'Зөв!' : 'Дахин оролдоорой');
   }
 
@@ -1130,6 +1269,7 @@
 
   function bindEvents() {
     $('#themeToggle').addEventListener('click', toggleTheme);
+    $('#soundToggle').addEventListener('click', toggleSound);
 
     document.addEventListener('click', e => {
       const viewBtn = e.target.closest('[data-view]');
@@ -1227,6 +1367,16 @@
     });
 
     $('#practiceSets').addEventListener('click', e => {
+      const zava = e.target.closest('[data-practice-zava]');
+      if (zava) {
+        practiceSection = 'zava';
+        zavaRootId = zava.dataset.practiceZava;
+        practicePos = 0;
+        practiceLast = { key: null, particle: null };
+        practiceStarted = true;
+        renderPractice();
+        return;
+      }
       const btn = e.target.closest('[data-practice-set]');
       if (!btn) return;
       practiceSection = btn.dataset.practiceSet === 'ug' ? 'ug' : 'holboos';
@@ -1243,6 +1393,14 @@
     });
 
     $('#practiceQuestion').addEventListener('click', e => {
+      if (e.target.closest('#zavaCheck')) {
+        checkZava();
+        return;
+      }
+      if (e.target.closest('#zavaReveal')) {
+        revealZava();
+        return;
+      }
       const btn = e.target.closest('.practice-option');
       if (!btn || btn.disabled) return;
       if (btn.dataset.meaning) answerPractice(btn.dataset.meaning);
@@ -1386,6 +1544,7 @@
 
   function init() {
     applyTheme();
+    applySound();
     buildCatFilters();
     syncFilters();
     setShuffleButton();
