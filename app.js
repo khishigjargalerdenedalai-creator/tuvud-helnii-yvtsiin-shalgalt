@@ -381,10 +381,10 @@
   }
 
   function practiceJoin(word, particle, end) {
-    if (end === 'འ' && ['འི', 'འིས', 'འང', 'ར'].includes(particle)) {
+    if (end === 'འ' && ['འི', 'འིས', 'འང', 'ར', 'ས'].includes(particle)) {
       return word.slice(0, -1) + particle;
     }
-    if (end === 'མཐའ་མེད' && (/^འ/.test(particle) || particle === 'ར')) {
+    if (end === 'མཐའ་མེད' && (/^འ/.test(particle) || particle === 'ར' || particle === 'ས')) {
       return word + particle;
     }
     return word + '་' + particle;
@@ -419,12 +419,6 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-    const note = $('#practicePickerNote');
-    if (note) {
-      note.textContent = practiceIsWord()
-        ? '122 үгийн монгол утгыг сонгох дасгал.'
-        : 'Холбоосын төрлөө сонгоно уу.';
-    }
     const title = $('#practiceTitle');
     const lead = $('#practiceLead');
     if (title && lead) {
