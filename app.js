@@ -9,6 +9,9 @@
 
   const CAT = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
+  /* Түр: цэсэнд зөвхөн «Хариултууд» харагдана. Бүх цэсийг буцаахдаа false болгоно. */
+  const ONLY_ANSWERS_NAV = true;
+
   const defaultState = () => ({
     status: {},
     notes: {},
@@ -360,18 +363,14 @@
   function renderAnswerBank() {
     const wrap = $('#answerBank');
     if (!wrap) return;
-    wrap.innerHTML = QUESTIONS.map(q => {
-      const cat = catOf(q);
-      return `<article class="answer-card" id="answer-${q.id}">
-        <div class="q-head">
-          <span class="q-num">${pad(q.id)}</span>
-          <span class="q-cat" style="--cat:${cat.color}">${esc(cat.label)}</span>
+    wrap.innerHTML = QUESTIONS.map(q => `<article class="sheet-item" id="answer-${q.id}">
+        <div class="sheet-head">
+          <span class="sheet-num">${pad(q.id)}</span>
+          <span class="sheet-q">${formatText(q.q)}</span>
         </div>
-        <p class="q-text">${formatText(q.q)}</p>
         ${wordsHTML(q.words)}
         <div class="answer-body">${answerBody(q.id)}</div>
-      </article>`;
-    }).join('');
+      </article>`).join('');
   }
 
   /* ================= ҮГИЙН АРД ХОЛБООС ЗАЛГАХ ДАСГАЛ ================= */
@@ -1699,8 +1698,12 @@
     setShuffleButton();
     bindEvents();
 
-    const initial = (location.hash || '#dashboard').replace('#', '');
-    showView(VIEWS.includes(initial) ? initial : 'dashboard');
+    if (ONLY_ANSWERS_NAV) {
+      $$('.tabs button').forEach(b => { b.hidden = b.dataset.view !== 'answers'; });
+    }
+    const fallback = ONLY_ANSWERS_NAV ? 'answers' : 'dashboard';
+    const initial = (location.hash || `#${fallback}`).replace('#', '');
+    showView(VIEWS.includes(initial) ? initial : fallback);
   }
 
   init();

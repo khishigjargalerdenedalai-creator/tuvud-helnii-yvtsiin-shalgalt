@@ -820,6 +820,39 @@ html[data-theme="dark"] .chip-btn[data-action="learning"].active { color: #2a1c0
 .answer-card .q-text { margin-bottom: 2px; }
 .answer-card .answer-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
+/* Хариултууд — шалгалтын хуудас: хоёр багана, богино, харахад хялбар */
+.sheet-head-bar { margin-bottom: 12px; }
+.answer-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.sheet-item {
+  padding: 9px 0 11px;
+  border-bottom: 1px dashed var(--line);
+  break-inside: avoid;
+}
+.sheet-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.sheet-num {
+  flex: none;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-q { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.sheet-item .answer-body { font-size: 0.86rem; line-height: 1.5; }
+.sheet-item .answer-body p { margin: 0 0 4px; }
+.sheet-item .answer-body ol, .sheet-item .answer-body ul { margin: 0 0 4px; }
+.sheet-item .answer-table-wrap { margin: 2px 0 4px; border-radius: 8px; }
+.sheet-item .answer-table { font-size: 0.76rem; line-height: 1.4; }
+.sheet-item .answer-table th, .sheet-item .answer-table td { padding: 3px 7px; }
+.sheet-item .answer-verse { margin: 2px 0 4px; padding: 6px 8px; font-size: 0.95rem; line-height: 1.55; }
+.sheet-item .answer-note { padding: 4px 8px; font-size: 0.74rem; }
+@media (max-width: 760px) {
+  .answer-sheet { grid-template-columns: 1fr; }
+}
+
 /* Флашкартын ар тал */
 .card-answer-scroll {
   margin: 8px 0 12px;
@@ -1646,6 +1679,9 @@ html[data-theme="dark"] .practice-option.correct { color: var(--jade); }
   .view[hidden] { display: none !important; }
   .panel, .review-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }
   .answer-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }
+  .answer-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  .sheet-item { border-bottom-color: #bbb; }
+  .sheet-q, .sheet-num { color: #000; }
   .q-answer { border-top-color: #ccc; }
   .q-answer summary { color: #000; }
   .q-answer:not([open]) .answer-body { display: block; }
